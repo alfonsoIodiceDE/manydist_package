@@ -126,18 +126,65 @@ candidate_specs
 This explicit table is useful for reproducibility: it records exactly which
 distance definitions entered the comparison.
 
+An explicit list can also be converted directly. Both `compare_lovo_mdist()`
+and this helper accept fully named, partly named, and unnamed lists, with the
+same display labels. A distance-only `methods` list can be reused for both:
+
+```{r}
+#| label: convert-method-list
+
+variants <- list(
+  `My distance` = list(
+    method_cat = "matching", method_num = "none", commensurable = TRUE
+  ),
+  list(
+    method_cat = "matching", method_num = "robust", commensurable = FALSE
+  ),
+  list(preset = "gower")
+)
+all_dist_method_specs(methods = variants)
+```
+
+Each element becomes one row, in the same order. The labels above are
+`My distance`, `custom_1`, and `gower`: supplied names are arbitrary display
+labels, independent of the method names, and are preserved unchanged. Unnamed
+custom entries receive compact numbered labels, and unnamed presets use their
+preset names. Generated labels avoid collisions with all supplied names and
+earlier generated labels. Supplied nonblank names must still be unique.
+The labels are used in benchmark summaries and plots, while the full settings
+remain in the table. Missing, `NA`, empty, and whitespace-only names are treated
+as unnamed.
+The same list can be supplied to `compare_lovo_mdist(penguin_x, methods =
+variants)`; its stored methods, diagnostic results, summaries, and plot legends
+use these same labels. LOVO-specific per-method settings remain supported by
+that function, but cannot be converted to benchmark specifications by this
+helper.
+Omitted custom settings follow `mdist()` defaults, including `method_num =
+"none"` under commensurability and `"std"` otherwise. In addition to the four
+specification fields, list entries can include `block_comm` for custom
+principal-component scaling and `comm_eps` to cap variable-wise weights
+when training dissimilarities are small. Explicit lists are not expanded or
+deduplicated and cannot be combined with grid-selection arguments. Unsupported
+options are reported rather than silently dropped. The helper is optional: the manually
+constructed tibble above can already be passed directly to `benchmark_mdist()`.
+
 ## Running the benchmark
 
 `benchmark_mdist()` applies `mdist()` to each specification and compares every
 pair of successful results. An error in one row does not stop the remaining
-computations. By default, `cluster_k = NULL`, so no clustering is performed.
+computations. By default, `mds = FALSE` and `cluster_k = NULL`, so neither MDS
+nor clustering is performed. Set `mds = TRUE` to include MDS congruence and
+alienation; `dims` then controls the representation (default two). Supplying
+`dims` while MDS is disabled gives a warning. Here we enable MDS so that all
+distance and configuration diagnostics can be illustrated below.
 
 ```{r}
 #| label: run-benchmark
 
 distance_benchmark <- benchmark_mdist(
   x = penguin_x,
-  specs = candidate_specs
+  specs = candidate_specs,
+  mds = TRUE
 )
 
 distance_benchmark
@@ -181,7 +228,8 @@ some methods may be incompatible with the variables in a particular data set.
 ## Comparing successful distances
 
 `summary()` returns one row for each unique pair of successful
-specifications. Four diagnostics are always available:
+specifications. Two distance diagnostics are always available, and two
+configuration diagnostics are available when `mds = TRUE`:
 
 - `mad` is the mean absolute difference between the corresponding pairwise
   dissimilarities;
@@ -200,8 +248,12 @@ $$
 It is zero for identical distances and does not depend on how many
 specifications are included in the benchmark.
 
-`summary()` displays one upper-triangular table per diagnostic, omitting the
-diagonal and redundant lower triangle. All available measures are displayed by
+`summary()` displays one upper-triangular table per diagnostic, leaving the
+diagonal and redundant lower triangle blank. The empty first column and final
+row are omitted: the first method remains a row and the final method a column,
+so no comparisons are lost. Benchmark heatmaps from `autoplot()` use the same
+omission of both empty margins, including in faceted ARI
+displays. All available measures are displayed by
 default; use `metric = "relative_distance"`, a vector of measure names, or
 `metric = "ari"` for all available clustering ARIs. `digits` controls display
 rounding. The complete, unrounded results tibble is still returned invisibly,
@@ -238,8 +290,6 @@ rankings.
 `autoplot()` displays any diagnostic as an annotated triangular heatmap. The
 optional `label` column in `candidate_specs` supplies the axis labels.
 
-::: {.panel-tabset}
-
 ### Relative distance
 
 ```{r}
@@ -269,8 +319,6 @@ ggplot2::autoplot(
   digits = 2
 )
 ```
-
-:::
 
 ## Optional clustering comparisons
 

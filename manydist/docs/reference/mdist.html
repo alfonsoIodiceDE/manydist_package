@@ -50,7 +50,7 @@ to either a predefined `preset` or a user-defined custom specification.</p>
 <span>  new_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  response <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  method_cat <span class="op">=</span> <span class="st">"tvd"</span>,</span>
-<span>  method_num <span class="op">=</span> <span class="st">"std"</span>,</span>
+<span>  method_num <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  commensurable <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ncomp <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  threshold <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -59,7 +59,9 @@ to either a predefined `preset` or a user-defined custom specification.</p>
 <span>  prop_nn <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  score <span class="op">=</span> <span class="st">"ba"</span>,</span>
 <span>  decision <span class="op">=</span> <span class="st">"prior_corrected"</span>,</span>
-<span>  gower_average <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  gower_average <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  block_comm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  comm_eps <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -93,8 +95,10 @@ available methods.</p></dd>
 
 
 <dt id="arg-method-num">method_num<a class="anchor" aria-label="anchor" href="#arg-method-num"></a></dt>
-<dd><p>Character string specifying numerical-variable
-preprocessing. Supported values are `"none"` for no preprocessing,
+<dd><p>Character string or `NULL` specifying numerical-variable
+preprocessing. With the default `NULL` and `preset = "custom"`, resolves
+to `"none"` when `commensurable = TRUE` and `"std"` otherwise. Explicit
+choices are retained. Supported values are `"none"` for no preprocessing,
 `"std"` for standard-deviation scaling, `"range"` for range scaling,
 `"robust"` for inter-quartile-range-based scaling, and `"pc_scores"` for
 principal-component score scaling. This argument is used directly when
@@ -105,11 +109,12 @@ variables.</p></dd>
 
 
 <dt id="arg-commensurable">commensurable<a class="anchor" aria-label="anchor" href="#arg-commensurable"></a></dt>
-<dd><p>Logical. If `TRUE`, dissimilarities are scaled so that
-the average contribution of each variable to the overall distance is equal
-to 1 on the training data. Variable-specific means are computed from
+<dd><p>Logical. If `TRUE`, by default each variable with a
+positive mean dissimilarity contributes 1 on average on the training data.
+Variable-specific means are computed from
 training pairs, before aggregation, and never from `new_data`. The current
-variable-wise convention includes the zero diagonal of the training square.</p></dd>
+variable-wise convention includes the zero diagonal of the training square.
+See `block_comm` for an alternative numerical-block convention.</p></dd>
 
 
 <dt id="arg-ncomp">ncomp<a class="anchor" aria-label="anchor" href="#arg-ncomp"></a></dt>
@@ -130,7 +135,7 @@ specification. Available values include `"custom"`, `"gower"`,
 `"unbiased_dependent"`, `"u_dep"`, `"u_dep_bw"`, `"u_indep"`, `"u_mix"`, `"hl"`,
 `"gudmm"`, `"dkss"`, `"mod_gower"`, and `"euclidean"`.
 When `preset` is not `"custom"`, arguments such as `method_cat`,
-`method_num`, `commensurable`, and `interaction` are normally handled by
+`method_num`, `commensurable`, `block_comm`, and `interaction` are handled by
 the preset and user-supplied values are ignored. The exception is
 `method_num` for `preset = "euclidean"` when all predictors are numeric.</p></dd>
 
@@ -164,6 +169,30 @@ returns the sum of per-variable Gower contributions, equivalent to
 multiplying the averaged Gower dissimilarity by the number of active
 variables.</p></dd>
 
+
+<dt id="arg-block-comm">block_comm<a class="anchor" aria-label="anchor" href="#arg-block-comm"></a></dt>
+<dd><p>Logical, default `FALSE`. With `method_num = "pc_scores"`
+and `commensurable = TRUE`, set `TRUE` to whiten the retained numerical
+PCs and scale their complete Manhattan distance as one block, rather than
+commensurating components separately. Its mean over distinct training
+pairs is the number of original numerical variables, also when components
+are dropped. Categorical contributions remain individually commensurated.
+The fitted transformation and block scale are reused for `new_data`.
+This option is enabled automatically by `preset = "u_dep_bw"`; other
+non-custom presets ignore it.</p></dd>
+
+
+<dt id="arg-comm-eps">comm_eps<a class="anchor" aria-label="anchor" href="#arg-comm-eps"></a></dt>
+<dd><p>Optional positive finite number. With variable-wise
+commensurability, divide each dissimilarity by `max(m, comm_eps)`, where
+`m` is its training mean after preprocessing. This caps the weight at
+`1 / comm_eps`; a variable below the bound contributes less than 1 on
+average. The default `NULL` uses each positive mean unchanged and assigns
+weight 1 to an exactly zero mean. Choose the bound in the units of the
+dissimilarities, using training data only. It also applies to individual
+PC scores, but not to a jointly scaled numerical block. With
+`block_comm = TRUE`, only categorical variables use the bound.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -184,20 +213,33 @@ was used.</p>
 
 <p>With `preset = "custom"`, users manually choose the numerical preprocessing,
 categorical dissimilarity, commensurability, and optional interaction term.</p>
+<p>For a factor with `q` observed levels, let `p_a` be the training proportion
+of level `a` and `s_a = sqrt(p_a * (1 - p_a))`. Before commensuration,
+the cost of a mismatch between levels `a` and `b` is
+`(1/s_a + 1/s_b) / sqrt(q)` for `"st_dev"`, `1 / (q * s_a * s_b)` for
+`"cat_dis"`, and `1 / (q * sqrt(p_a * p_b))` for `"mca"`. Matches cost zero.</p>
+<p>With `"custom"`, `"hl"` and the unbiased presets, factors with only one
+observed training level contribute zero, including for `new_data`. They
+are excluded before determining whether unsupervised `"tvd"` must fall
+back to matching. If all predictors are such factors, all distances are zero.</p>
 <p>The `"gower"` preset follows the usual Gower construction based on range
 scaling for continuous variables and matching dissimilarities for categorical
 variables. The `gower_average` argument controls whether the result is
 averaged over variables or returned as a sum of variable-wise contributions.</p>
 <p>The `"u_dep"`, `"unbiased_dependent"`, `"u_indep"`, and `"u_mix"` presets are
 convenience specifications for unbiased or commensurable mixed-variable
-dissimilarities. The `"u_dep_bw"` preset uses the same categorical
+dissimilarities. The `"u_indep"` and `"u_mix"` presets use `method_num = "none"`,
+omitting redundant variable-wise standardization before commensurability.
+The `"u_dep_bw"` preset uses the same categorical
 construction as `"u_dep"`, but whitens the retained numerical principal
 components and scales their complete Manhattan distance by the number of
 original numerical variables divided by its mean over distinct training
-pairs. The `"euclidean"` preset computes Euclidean distance after
+pairs. This is equivalent to `method_cat = "tvd"`,
+`method_num = "pc_scores"`, `commensurable = TRUE`, and `block_comm = TRUE`
+with `preset = "custom"`. The `"euclidean"` preset computes Euclidean distance after
 standardizing numerical variables and one-hot encoding and standardizing
-categorical variables. For numerical-only inputs, `"std"` remains the
-default, but `method_num` can be overridden. Setting `method_num = "none"`
+categorical variables. For numerical-only inputs to this preset, `"std"`
+remains the default, but `method_num` can be overridden. Setting `method_num = "none"`
 produces the same numerical distances as [stats::dist()] applied directly
 to the original variables. The `"gudmm"`, `"dkss"`, and `"mod_gower"`
 presets provide additional mixed-type distance constructions. Some presets
@@ -213,15 +255,16 @@ and method specifications.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"palmerpenguins"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"palmerpenguins"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"rsample"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"penguins"</span>, package <span class="op">=</span> <span class="st">"palmerpenguins"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">penguins_small</span> <span class="op">&lt;-</span> <span class="fu">palmerpenguins</span><span class="fu">::</span><span class="va"><a href="https://allisonhorst.github.io/palmerpenguins/reference/penguins.html" class="external-link">penguins</a></span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>    <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">penguins_small</span> <span class="op">&lt;-</span> <span class="fu">palmerpenguins</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/palmerpenguins/man/penguins.html" class="external-link">penguins</a></span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>    <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/dplyr/man/select.html" class="external-link">select</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      <span class="va">bill_length_mm</span>, <span class="va">bill_depth_mm</span>, <span class="va">flipper_length_mm</span>,</span></span>
 <span class="r-in"><span>      <span class="va">body_mass_g</span>, <span class="va">species</span>, <span class="va">island</span>, <span class="va">sex</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/drop_na.html" class="external-link">drop_na</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tidyr/man/drop_na.html" class="external-link">drop_na</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Gower distance on mixed-type data</span></span></span>
 <span class="r-in"><span>  <span class="va">d_gower</span> <span class="op">&lt;-</span> <span class="fu">mdist</span><span class="op">(</span><span class="va">penguins_small</span>, preset <span class="op">=</span> <span class="st">"gower"</span><span class="op">)</span></span></span>
@@ -239,9 +282,9 @@ and method specifications.</p>
 <span class="r-in"><span>  <span class="va">d_custom</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Train-to-new-data distances</span></span></span>
-<span class="r-in"><span>  <span class="va">penguin_split</span> <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rsample.tidymodels.org/reference/initial_split.html" class="external-link">initial_split</a></span><span class="op">(</span><span class="va">penguins_small</span>, prop <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">penguin_train</span> <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rsample.tidymodels.org/reference/initial_split.html" class="external-link">training</a></span><span class="op">(</span><span class="va">penguin_split</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">penguin_test</span>  <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rsample.tidymodels.org/reference/initial_split.html" class="external-link">testing</a></span><span class="op">(</span><span class="va">penguin_split</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">penguin_split</span> <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/rsample/man/initial_split.html" class="external-link">initial_split</a></span><span class="op">(</span><span class="va">penguins_small</span>, prop <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">penguin_train</span> <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/rsample/man/initial_split.html" class="external-link">training</a></span><span class="op">(</span><span class="va">penguin_split</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">penguin_test</span>  <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/rsample/man/initial_split.html" class="external-link">testing</a></span><span class="op">(</span><span class="va">penguin_split</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="va">d_new</span> <span class="op">&lt;-</span> <span class="fu">mdist</span><span class="op">(</span></span></span>
 <span class="r-in"><span>    <span class="va">penguin_train</span>,</span></span>
@@ -250,15 +293,13 @@ and method specifications.</p>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="va">d_new</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># Whitened-PC Manhattan distance with numerical-block commensurability</span></span></span>
+<span class="r-in"><span>  <span class="va">d_block</span> <span class="op">&lt;-</span> <span class="fu">mdist</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, method_num <span class="op">=</span> <span class="st">"pc_scores"</span>,</span></span>
+<span class="r-in"><span>    commensurable <span class="op">=</span> <span class="cn">TRUE</span>, block_comm <span class="op">=</span> <span class="cn">TRUE</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> MDist object</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   preset : gower </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   number of training observations : 249 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   number of test observations     : 84 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   number of continuous variables   : 4 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   number of categorical variables   : 3 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   parameters:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     - commensurability adjustment: FALSE</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

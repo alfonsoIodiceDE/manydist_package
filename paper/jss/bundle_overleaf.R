@@ -27,12 +27,16 @@ if (length(rendered_tex) == 0L || is.na(rendered_tex)) {
 files <- c(
   rendered_tex,
   paper_path("manydist_refs.bib", root = paper_dir),
-  list.files(
-    paper_path("generated", "figures", root = paper_dir),
-    pattern = "[.]pdf$",
-    full.names = TRUE
-  )
+  paper_path("jss.cls", root = paper_dir),
+  paper_path("jss.bst", root = paper_dir),
+  paper_path("jsslogo.jpg", root = paper_dir)
 )
+
+missing <- files[!file.exists(files)]
+if (length(missing)) {
+  stop("Missing rendered/template files: ", paste(missing, collapse = ", "),
+       call. = FALSE)
+}
 
 copied <- file.copy(files, bundle_dir, overwrite = TRUE)
 if (!all(copied)) {
@@ -41,6 +45,25 @@ if (!all(copied)) {
     paste(basename(files[!copied]), collapse = ", "),
     call. = FALSE
   )
+}
+
+# Preserve the paths written by Pandoc rather than flattening figure names.
+tex <- paste(readLines(rendered_tex, warn = FALSE), collapse = "\n")
+matches <- regmatches(tex, gregexpr(
+  "\\\\includegraphics(?:\\[[^]]*\\])?\\{[^}]+\\}", tex, perl = TRUE
+))[[1]]
+figures <- unique(sub(".*\\{([^}]+)\\}$", "\\1", matches))
+for (relative in figures) {
+  candidates <- file.path(c(paper_dir, file.path(paper_dir, "dist")), relative)
+  source <- candidates[file.exists(candidates)][1]
+  if (is.na(source)) {
+    stop("Missing figure referenced by article.tex: ", relative, call. = FALSE)
+  }
+  destination <- file.path(bundle_dir, relative)
+  dir.create(dirname(destination), recursive = TRUE, showWarnings = FALSE)
+  if (!file.copy(source, destination, overwrite = TRUE)) {
+    stop("Could not copy figure: ", relative, call. = FALSE)
+  }
 }
 
 cat("Overleaf bundle written to ", bundle_dir, "\n", sep = "")

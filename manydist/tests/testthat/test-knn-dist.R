@@ -137,7 +137,22 @@ test_that("test extremes do not change training-only Gower scaling", {
   expect_equal(extra[1:2, ], original)
 })
 
+test_that("the model exposes the neighbours parameter through generics", {
+  spec <- nearest_neighbor_dist(mode = "classification")
+  params <- generics::tunable(spec)
+  expect_identical(params$name, "neighbors")
+  expect_equal(params$object[[1]], dials::neighbors())
+})
+
+test_that("tune dispatches to the same neighbours parameter", {
+  skip_if_not_installed("tune")
+  spec <- nearest_neighbor_dist(mode = "classification", neighbors = tune::tune()) |>
+    parsnip::set_engine("manydist")
+  expect_equal(tune::tunable(spec), generics::tunable(spec))
+})
+
 test_that("direct and tidymodels workflow predictions agree", {
+  skip_if_not_installed("workflows")
   ex <- knn_example()
   data <- ex$train
   data$outcome <- ex$y

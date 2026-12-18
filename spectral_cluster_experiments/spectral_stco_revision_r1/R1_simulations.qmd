@@ -280,7 +280,7 @@ identify every sourced implementation file.
 
 knitr::kable(data.frame(
   component = names(source_files),
-  file = unname(source_files),
+  file = substring(unname(source_files), nchar(revision_directory) + 2L),
   md5 = source_hashes,
   row.names = NULL
 ))

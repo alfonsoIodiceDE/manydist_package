@@ -14,7 +14,8 @@ r_source_files <- sort(list.files(
 
 entrypoint_files <- file.path(
   paper_dir,
-  c("_targets.R", "bundle_overleaf.R", "replicate.R")
+  c("_targets.R", "bundle_overleaf.R", "build_submission.R", "replicate.R",
+    "article_jss.R")
 )
 parse_files <- c(r_source_files, entrypoint_files)
 
@@ -38,6 +39,8 @@ required_files <- c(
   "manydist_refs.bib",
   "replicate.R",
   "bundle_overleaf.R",
+  "build_submission.R",
+  "article_jss.R",
   "data/related-software.csv",
   "data/method-metadata.csv"
 )

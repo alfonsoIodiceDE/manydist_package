@@ -30,6 +30,9 @@
                            keys <- show
                            if (is.null(keys)) keys <- private$param_keys_by_preset[[self$preset]]
                            if (is.null(keys)) keys <- names(self$params)
+                           if (is.null(show) && !is.null(self$params$comm_eps)) {
+                             keys <- union(keys, "comm_eps")
+                           }
 
                            if (!identical(self$params$method_num, "pc_scores")) {
                              keys <- setdiff(keys, c("ncomp", "threshold", "retained_ncomp"))
@@ -94,6 +97,7 @@
                            method_cat    = "categorical method",
                            method_num    = "numerical preprocessing",
                            commensurable = "commensurability adjustment",
+                           comm_eps      = "minimum mean dissimilarity",
                            ncomp         = "number of principal components",
                            threshold     = "inertia threshold",
                            retained_ncomp = "retained principal components",

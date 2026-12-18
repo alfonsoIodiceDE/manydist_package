@@ -93,7 +93,8 @@ test_that("benchmark printing is compact and reports failures", {
 test_that("benchmark summary displays tables and returns the complete pairwise tibble", {
   result <- benchmark_mdist(
     benchmark_example(),
-    specs = benchmark_specs(c("gower", "u_indep", "u_dep"))
+    specs = benchmark_specs(c("gower", "u_indep", "u_dep")),
+    mds = TRUE
   )
   stored <- attr(result, "comparisons")
   expect_output(
@@ -112,7 +113,8 @@ test_that("benchmark summary displays tables and returns the complete pairwise t
 test_that("benchmark summary selects and formats upper-triangular measures", {
   result <- benchmark_mdist(
     benchmark_example(),
-    specs = benchmark_specs(c("gower", "u_indep", "u_dep"))
+    specs = benchmark_specs(c("gower", "u_indep", "u_dep")),
+    mds = TRUE
   )
   stored <- attr(result, "comparisons")
   stored$mad <- c(1.23456, 2.34567, NA_real_)
@@ -126,7 +128,8 @@ test_that("benchmark summary selects and formats upper-triangular measures", {
   expect_false(any(grepl("relative_distance:", output, fixed = TRUE)))
   last_label <- tail(attr(result, "method_labels")[result$ok], 1)
   last_row <- output[grepl(paste0("^", last_label, " +$"), output)]
-  expect_length(last_row, 1L)
+  expect_length(last_row, 0L)
+  expect_true(any(grepl(last_label, output, fixed = TRUE)))
 
   all_output <- capture.output(summary(result))
   for (metric in c("mad", "relative_distance", "mds_congruence", "alienation")) {
@@ -139,6 +142,30 @@ test_that("benchmark summary selects and formats upper-triangular measures", {
   expect_error(summary(result, digits = Inf), "digits")
   expect_error(summary(result, n = 0), "`n`", fixed = TRUE)
   expect_error(summary(result, width = 1), "width")
+})
+
+test_that("summary omits the displayed empty first column and final row", {
+  result <- benchmark_mdist(benchmark_example(),
+                            specs = benchmark_specs(c("gower", "u_indep", "u_dep")))
+  stored <- attr(result, "comparisons")
+  labels <- attr(result, "method_labels")
+  for (n in c(2, 3, Inf)) {
+    output <- capture.output(returned <- summary(result, metric = "mad", n = n, width = 120))
+    expect_identical(returned, stored)
+    final_label <- labels[min(length(labels), n)]
+    expect_false(any(grepl(paste0("^", final_label, " +$"), output)))
+    expect_true(any(grepl(final_label, output, fixed = TRUE)))
+    header <- output[match("mad:", output) + 1L]
+    expect_false(grepl(labels[[1]], header, fixed = TRUE))
+    for (label in labels[seq.int(2L, min(length(labels), n))]) {
+      expect_true(grepl(label, header, fixed = TRUE))
+    }
+    expect_true(any(startsWith(output, paste0(labels[[1]], " "))))
+  }
+  output <- capture.output(returned <- summary(result, n = 1))
+  expect_true(any(grepl("At least two methods", output, fixed = TRUE)))
+  expect_identical(returned, stored)
+  expect_identical(attr(result, "comparisons"), stored)
 })
 
 test_that("summary handles failed methods and ARI selection without refitting", {
@@ -184,7 +211,7 @@ test_that("pairwise metrics are zero or one for identical specifications", {
   one_spec <- benchmark_specs("gower")
   specs <- dplyr::bind_rows(one_spec, one_spec)
 
-  result <- benchmark_mdist(benchmark_example(), specs = specs)
+  result <- benchmark_mdist(benchmark_example(), specs = specs, mds = TRUE)
   capture.output(comparisons <- summary(result))
 
   expect_equal(nrow(comparisons), 1L)
@@ -197,7 +224,8 @@ test_that("pairwise metrics are zero or one for identical specifications", {
 test_that("benchmark creates one row per unique method pair", {
   result <- benchmark_mdist(
     benchmark_example(),
-    specs = benchmark_specs(c("gower", "u_indep", "u_dep"))
+    specs = benchmark_specs(c("gower", "u_indep", "u_dep")),
+    mds = TRUE
   )
   capture.output(comparisons <- summary(result))
 
@@ -271,7 +299,8 @@ test_that("autoplot draws pairwise and clustering heatmaps", {
     benchmark_example(),
     specs = specs,
     cluster_k = 3,
-    cluster_methods = "pam"
+    cluster_methods = "pam",
+    mds = TRUE
   )
 
   expect_s3_class(
@@ -298,11 +327,89 @@ test_that("autoplot draws pairwise and clustering heatmaps", {
     expect_false(any(plot$data$method_1 == plot$data$method_2), info = metric)
     expect_false(plot$scales$get_scales("x")$drop, info = metric)
     expect_false(plot$scales$get_scales("y")$drop, info = metric)
+    labels <- attr(result, "method_labels")[result$ok]
+    expect_identical(levels(plot$data$x_method), tail(labels, -1L), info = metric)
+    expect_identical(levels(plot$data$y_method), rev(head(labels, -1L)), info = metric)
     if (startsWith(metric, "ari")) {
       expect_equal(fill_scale$limits, c(0, 1), info = metric)
     } else {
       expect_null(fill_scale$limits, info = metric)
     }
+  }
+})
+
+test_that("heatmaps omit both empty margins without losing comparisons or facets", {
+  specs <- benchmark_specs(c("gower", "u_indep", "u_dep"))
+  result <- benchmark_mdist(benchmark_example(), specs = specs,
+                            cluster_k = 3, cluster_methods = c("pam", "hclust"))
+  stored <- attr(result, "comparisons")
+  labels <- attr(result, "method_labels")[result$ok]
+  for (metric in c("mad", "relative_distance", "ari_pam", "ari")) {
+    plot <- ggplot2::autoplot(result, metric = metric)
+    built <- ggplot2::ggplot_build(plot)
+    expect_identical(levels(plot$data$x_method), tail(labels, -1L))
+    expect_identical(levels(plot$data$y_method), rev(head(labels, -1L)))
+    expect_false(anyNA(plot$data$y_method))
+    expect_false(anyNA(plot$data$x_method))
+    expect_equal(nrow(plot$data), nrow(stored) * if (metric == "ari") 2 else 1)
+    for (panel in built$layout$panel_params) {
+      expect_equal(length(panel$x$breaks), 2L)
+      expect_equal(length(panel$y$breaks), 2L)
+    }
+  }
+  expect_identical(attr(result, "comparisons"), stored)
+  specs$preset[2] <- "invalid"
+  failed <- benchmark_mdist(benchmark_example(), specs = specs)
+  plot <- ggplot2::autoplot(failed)
+  expect_equal(length(levels(plot$data$x_method)), 1L)
+  expect_equal(length(levels(plot$data$y_method)), 1L)
+  expect_equal(nrow(plot$data), 1L)
+})
+
+test_that("MDS comparisons are opt-in and independent of clustering", {
+  specs <- benchmark_specs(c("gower", "u_indep", "u_dep"))
+  off <- benchmark_mdist(benchmark_example(), specs = specs,
+                          cluster_k = 3, cluster_methods = "pam")
+  on <- benchmark_mdist(benchmark_example(), specs = specs,
+                         cluster_k = 3, cluster_methods = "pam", mds = TRUE)
+  off_pairs <- attr(off, "comparisons")
+  on_pairs <- attr(on, "comparisons")
+  expect_false(any(c("mds_congruence", "alienation") %in% names(off_pairs)))
+  expect_true(all(c("mds_congruence", "alienation", "ari_pam") %in% names(on_pairs)))
+  expect_identical(off_pairs, on_pairs[names(off_pairs)])
+  expect_false(attr(off, "benchmark_parameters")$mds)
+  expect_null(attr(off, "benchmark_parameters")$dims)
+  expect_identical(attr(on, "benchmark_parameters")$dims, 2L)
+  output <- capture.output(summary(off))
+  expect_false(any(grepl("alienation|mds_congruence", output)))
+  expect_output(print(off), "not computed", fixed = TRUE)
+  for (metric in c("alienation", "mds_congruence")) {
+    expect_error(summary(off, metric = metric), "mds = TRUE", fixed = TRUE)
+    expect_error(ggplot2::autoplot(off, metric = metric), "mds = TRUE", fixed = TRUE)
+  }
+  for (enabled in c(FALSE, TRUE)) {
+    empty <- benchmark_mdist(benchmark_example(), specs = specs[1, ], mds = enabled)
+    expect_equal(nrow(attr(empty, "comparisons")), 0L)
+    expect_identical("alienation" %in% names(attr(empty, "comparisons")), enabled)
+  }
+})
+
+test_that("disabled MDS performs no fitting and ignores dims consistently with LOVO", {
+  local_mocked_bindings(.benchmark_mds = function(...) stop("Unexpected MDS fit"),
+                        congruence_coeff = function(...) stop("Unexpected congruence"))
+  expect_no_warning(result <- benchmark_mdist(benchmark_example(), specs = benchmark_specs()))
+  expect_true(all(result$ok))
+  expect_warning(benchmark_mdist(benchmark_example(), specs = benchmark_specs(), dims = NA),
+                  "ignored when `mds = FALSE`", fixed = TRUE)
+  expect_error(benchmark_mdist(benchmark_example(), specs = benchmark_specs(), mds = NA), "`mds`")
+  expect_error(benchmark_mdist(benchmark_example(), specs = benchmark_specs(), mds = 1), "`mds`")
+  expect_error(benchmark_mdist(benchmark_example(), specs = benchmark_specs(), mds = logical()), "`mds`")
+})
+
+test_that("MDS dimensions are validated only when enabled", {
+  for (dims in list(NA, Inf, 0, 1.5, 12, "two")) {
+    expect_error(benchmark_mdist(benchmark_example(), specs = benchmark_specs(),
+                                 mds = TRUE, dims = dims), "`dims`")
   }
 })
 
@@ -330,6 +437,6 @@ test_that("ARI colours are fixed across observed ranges and retain negatives", {
   expect_equal(negative_scale$map(0.6), high_scale$map(0.6))
   expect_equal(negative_build$data[[1]]$fill, "#E76F51")
   expect_equal(negative_build$data[[2]]$label, "-0.20")
-  expect_equal(length(negative_build$layout$panel_params[[1]]$x$breaks), 2L)
-  expect_equal(length(negative_build$layout$panel_params[[1]]$y$breaks), 2L)
+  expect_equal(length(negative_build$layout$panel_params[[1]]$x$breaks), 1L)
+  expect_equal(length(negative_build$layout$panel_params[[1]]$y$breaks), 1L)
 })

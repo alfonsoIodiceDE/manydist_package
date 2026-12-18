@@ -1,4 +1,4 @@
-.PHONY: validate replicate render bundle
+.PHONY: validate replicate render bundle submission
 
 validate:
 	Rscript validate.R
@@ -11,4 +11,7 @@ render: replicate
 
 bundle: render
 	Rscript bundle_overleaf.R
+
+submission: render
+	Rscript build_submission.R
 

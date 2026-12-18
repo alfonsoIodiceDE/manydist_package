@@ -1,5 +1,5 @@
 {
-  "review_date": "2026-10-27",
+  "review_date": "2026-12-03",
   "source_pdf": "article_cc_mvdv.pdf",
   "output_pdf": "article_cc_mvdv_progress.pdf",
   "manuscript": "article.qmd",
@@ -123,10 +123,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-009",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "replied_no_change",
+      "reason": "On 2026-10-29 the author confirmed that library(manydist) should stay at its current location and requested light blue for this comment. No manuscript change was made in this update.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "light_blue",
+      "author_reply": "I moved library(manydist) to where it was, so I think it should stay there, turn the comment to blue in the pdf"
     },
     {
       "number": 10,
@@ -231,10 +233,12 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-018",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "replied_no_change",
+      "reason": "On 2026-10-29 the author confirmed that gudmm should remain unchanged in Table 4 because this is the name used by its authors, and requested light blue for the comment. This records the author's decision, not a new independent verification of the terminology. No manuscript change was made.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "light_blue",
+      "author_reply": "also the gudmm shoul remain the same in table four, that how they call it, the comment should therefore coloured to lightblue as well"
     },
     {
       "number": 19,
@@ -269,6 +273,7 @@
       "review_id": "R2-021",
       "status": "addressed",
       "reason": "The supervised-distance introduction now reads \"In supervised settings\".",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
       "pdf_colour": "green"
     },
@@ -279,10 +284,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-022",
-      "status": "partial",
-      "reason": "The response-aware training example now explicitly supplies method_cat = tvd and custom numerical/commensurability settings, with an association-aware qualification in the prose. The separate question about ignored responses and inconsistent preset warnings has not been resolved; retain the original colour.",
+      "status": "addressed",
+      "reason": "The response-aware example explicitly supplies method_cat = tvd and custom settings rather than a preset. On 2026-10-29 the author confirmed that all Section 4.4 comments are addressed and requested green. This closes the earlier partial status by author confirmation; no new package warning fix or independent verification is claimed in this update.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 23,
@@ -291,10 +297,11 @@
       "author": "Michel",
       "kind": "/StrikeOut",
       "review_id": "R2-023",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed that all Section 4.4 comments, including this strikeout, are addressed and requested green. This records author acceptance of the current treatment; no additional wording change was made in this update.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 24,
@@ -305,6 +312,7 @@
       "review_id": "R2-024",
       "status": "addressed",
       "reason": "The new_data explanation now names the fitted categorical dissimilarities and numerical scaling quantities used for the training observations. It is aligned with the robust/tvd/FALSE example and explicitly states that no commensurability weights are estimated in that example.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
       "pdf_colour": "green"
     },
@@ -315,10 +323,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-025",
-      "status": "partial",
-      "reason": "The training and new-data calls now consistently use robust/tvd/FALSE, with test responses excluded, and the explanation fits that non-commensurable construction. The requested separate unsupervised new-data example and explicit matrix-dimension explanation are not yet supplied, so this broader annotation remains partial.",
+      "status": "addressed",
+      "reason": "The training and new-data calls consistently use robust/tvd/FALSE, with test responses excluded and matching prose. On 2026-10-29 the author confirmed all Section 4.4 comments are addressed and requested green, accepting the current presentation. This supersedes the earlier partial status; no separate unsupervised example or matrix-dimension text was added in this update.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 26,
@@ -327,10 +336,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-026",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed that all Section 4.4 comments, including the test-response handling comment, are addressed and requested green. This records author acceptance; no package error-message change was made in this update.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 27,
@@ -339,10 +349,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-027",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 28,
@@ -351,10 +363,12 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-028",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 29,
@@ -366,7 +380,8 @@
       "status": "addressed",
       "reason": "The additional-diagnostics example now uses \"e.g.,\".",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 30,
@@ -378,7 +393,8 @@
       "status": "addressed",
       "reason": "The same sentence now uses the plural \"clusters\".",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 31,
@@ -390,7 +406,8 @@
       "status": "addressed",
       "reason": "The paragraph now begins \"Additional diagnostics\".",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 32,
@@ -402,7 +419,8 @@
       "status": "addressed",
       "reason": "The mad_importance bullet now uses a colon rather than \"is\".",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 33,
@@ -414,7 +432,8 @@
       "status": "addressed",
       "reason": "The relative_distance bullet now uses \": normalized version\" rather than \"is the normalized version\".",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 34,
@@ -423,10 +442,12 @@
       "author": "Michel",
       "kind": "/StrikeOut",
       "review_id": "R2-034",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 35,
@@ -438,7 +459,8 @@
       "status": "addressed",
       "reason": "The interpretive sentence no longer says \"as the relative\"; the requested \"the\" has been removed.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 36,
@@ -450,7 +472,8 @@
       "status": "addressed",
       "reason": "The interpretive sentence now uses \"relative LOVO contributions\" in the plural.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 37,
@@ -459,10 +482,12 @@
       "author": "Michel",
       "kind": "/Underline",
       "review_id": "R2-037",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 38,
@@ -471,10 +496,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-038",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 39,
@@ -483,10 +510,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-039",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 40,
@@ -495,10 +524,12 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-040",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Replaced the spectral-defaults placeholder with the implemented defaults: Gaussian affinity, median distinct-pair dissimilarity bandwidth (spectral_sigma = NULL), and 50 k-means starts (spectral_nstart = 50). Bandwidth is determined separately for the full and each reduced matrix.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 41,
@@ -507,10 +538,12 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-041",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 42,
@@ -519,10 +552,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-042",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 43,
@@ -531,10 +566,12 @@
       "author": "Michel",
       "kind": "/Text",
       "review_id": "R2-043",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 44,
@@ -543,10 +580,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-044",
-      "status": "partial",
-      "reason": "The formatting code is hidden and the visible calls are shorter, but the suggested package-default/label changes have not been implemented or agreed.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "The formatting code is hidden and the visible calls are shorter, but the suggested package-default/label changes have not been implemented or agreed.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 45,
@@ -556,9 +595,10 @@
       "kind": "/StrikeOut",
       "review_id": "R2-045",
       "status": "addressed",
-      "reason": "The lengthy formatting code is omitted from the visible manuscript through include: FALSE and echo: FALSE. This satisfies removal of the displayed code; physical deletion of a hidden helper chunk is not required. The broader package-default suggestion remains separate under R2-044.",
+      "reason": "The lengthy formatting code is omitted from the visible manuscript through include: FALSE and echo: FALSE. The author confirmed the Section 5.1 treatment, including the related R2-044, addressed on 2026-10-29.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 46,
@@ -567,10 +607,12 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-046",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 47,
@@ -579,10 +621,12 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-047",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 48,
@@ -591,10 +635,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-048",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 49,
@@ -603,10 +649,12 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-049",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-29 the author confirmed the Section 5 introduction and Section 5.1 comments addressed, except R2-053 to R2-055 on page 19, and requested green. This records author acceptance of the current treatment; no additional implementation changes are implied.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "previous_review_reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 50,
@@ -618,7 +666,8 @@
       "status": "addressed",
       "reason": "The comparative LOVO distance plot now calls ggplot2::autoplot(lovo_comparison), using its default metric.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "green"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 51,
@@ -627,10 +676,11 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-051",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The named-preset example now correctly describes Gower, unbiased independent, and unbiased mixed, matching the author-selected gower/u_indep/u_mix call. The duplicate unbiased wording is gone; the same selection remains as an alternative to the LOVO-list example.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 52,
@@ -639,10 +689,11 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-052",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The flagged distant-based wording has been corrected to distance-based; the revised opening also distinguishes LOVO from full-distance benchmarking.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 53,
@@ -651,10 +702,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-053",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Added the reorder = FALSE default and explained within-type ranking with reorder = TRUE using the mean selected diagnostic across specifications. Removed reorder = TRUE from the PAM comparison plot so both figures use the same default variable order; verified the two plot orders match in R.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 54,
@@ -663,10 +715,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-054",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Replaced the u_dep caveat with a u_mix example and the precise TVD condition: without a response, omitting a predictor that leaves only one categorical predictor causes a warning and fallback to matching. Explained that the LOVO effect then includes a construction change. Verified the warning with one categorical predictor and its absence with two predictors or with a response.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 55,
@@ -675,10 +728,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-055",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Added a closing paragraph explaining that LOVO comparisons reveal how distance choices affect the relative influence of variables and variable types, can expose disproportionate contributions, and help assess relevance to the intended analysis.",
+      "author_confirmed_date": "2026-10-29",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 56,
@@ -687,10 +741,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-056",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Section 5.2 now introduces benchmark_mdist and defines specs as a data frame/tibble with one candidate per row before explaining its four required columns.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 57,
@@ -699,10 +754,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-057",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The rewritten paragraph explicitly introduces named presets and explains that their component columns are NA because the preset determines its settings.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 58,
@@ -711,10 +767,11 @@
       "author": "Michel",
       "kind": "/StrikeOut",
       "review_id": "R2-058",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The antecedent is explicit: each row of the specs data frame is one candidate; custom rows use the component columns. The current example prints the complete three-row specification table.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 59,
@@ -723,10 +780,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-059",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Added all_dist_method_specs(methods = variants) to convert explicit distance lists into benchmark tables. Names are now optional: supplied names are retained, unnamed custom entries get compact numbered labels, and unnamed presets use their preset names. Section 5.2 illustrates two matching-based custom entries and Gower, labelled My distance, custom_1, and gower, while retaining the three-preset selection alternative. Named LOVO lists can still be reused. Documentation, tests, and vignette are updated.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 60,
@@ -735,10 +793,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-060",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Explained the 413 grid candidates as 59 categorical methods times five non-commensurable plus two commensurable numerical options. Distinguished this grid from an explicit list, which is neither expanded nor pruned, and qualified affine redundancy to training-distance comparisons.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 61,
@@ -747,10 +806,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-061",
-      "status": "partial",
-      "reason": "The package grid now uses none rather than std, but the manuscript's specification-grid paragraph still says std.",
+      "status": "addressed",
+      "reason": "The manuscript now correctly identifies none and pc_scores as the two retained numerical options for commensurable grids, matching the implementation and preserving the author's correction.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 62,
@@ -759,10 +819,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-062",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Explained that any data frame/tibble with the required columns can be supplied directly, printed the specification-table structure, and added a concrete one-candidate tibble construction in a footnote.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 63,
@@ -771,10 +832,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-063",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Defined successful computation using result, ok, and error: ok = TRUE means mdist completed without an error, not that a distance is substantively preferable. Pairwise comparisons use these completed candidates.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 64,
@@ -783,10 +845,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-064",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Added an explicit Section 5.2 distinction: ari_pam compares PAM partitions under two distance specifications using all predictors, with larger values indicating agreement. LOVO pam_importance is one minus ARI between the full and leave-one-variable-out partitions under one specification, with larger values indicating sensitivity to omission. No package changes were required.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 65,
@@ -795,10 +858,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-065",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The author removed the x = label from the Section 5.2 benchmark call. It now supplies penguin_train[, -1] as the first positional argument, consistent with earlier examples. Verified the saved source and marked the comment green at the author's request; no additional code edit was made.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 66,
@@ -807,10 +871,10 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-066",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-30 the author confirmed all Section 5 comments addressed after further manuscript edits and requested green. The revised text distinguishes numerical from downstream agreement and states that relative_distance does not remove between-candidate scale differences. Closed by author acceptance; no candidate normalization or package change was made in this colour update.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 67,
@@ -819,10 +883,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-067",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The manuscript selects metric = ari_pam and explains the all-metrics default. Benchmark summary tables and autoplot heatmaps omit the structurally empty final row and, following the author's 2026-10-30 request, the empty first column. The first method remains a row and the final method a column, retaining every pairwise result. Tests cover limited displays, two methods, failed candidates, faceted ARI plots, and unchanged stored/returned comparisons. Documentation and manuscript are updated.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 68,
@@ -831,10 +896,11 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-068",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Visual inspection confirms this bare highlight marks the u_indep label on the empty final row of the original MAD summary table. That structural row is now omitted from benchmark summary tables and heatmaps, while the last method remains a column. Addressed together with Michel's written request R2-067.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green",
+      "author_confirmed_date": "2026-10-29"
     },
     {
       "number": 69,
@@ -843,10 +909,10 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-069",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Applied the author-approved clarification and shortened Section 5.2 by referring back to Section 5.1 via sec-lovo. Retained the distinct comparison target, benchmark normalization versus sum-to-one LOVO contributions, direct ARI versus 1-ARI importance, formula, scale caveat, and revised caption. On 2026-10-30 the author confirmed all Section 5 comments addressed and requested green; the queued colour has now been applied without changing the manuscript or its rendered PDF.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 70,
@@ -855,10 +921,10 @@
       "author": "carlocavicchia",
       "kind": "/StrikeOut",
       "review_id": "R2-070",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-30 the author confirmed all Section 5 comments, including this strikeout, addressed after further edits and requested green. Records author acceptance of the current treatment; no manuscript change was made in this colour update.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 71,
@@ -867,10 +933,10 @@
       "author": "carlocavicchia",
       "kind": "/Highlight",
       "review_id": "R2-071",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "The shortened Section 5.2 no longer contains the flagged algorithn(s) wording. On 2026-10-30 the author confirmed all Section 5 comments addressed and requested green. No further source edit was made in this colour update.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 72,
@@ -879,10 +945,10 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-072",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-30 the author confirmed all Section 5 comments addressed after further edits and requested green, accepting the current cross-reference to Section 5.1 for MDS diagnostics. Closed by author acceptance; this update does not claim an additional alienation example or package metric-name change.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 73,
@@ -891,10 +957,10 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-073",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "Implemented the author-chosen compact-labelling solution for explicit methods lists: arbitrary supplied names are preserved; unnamed custom entries receive custom_1, custom_2, etc.; unnamed presets use their preset names; generated labels avoid collisions. The manuscript example and plots show My distance, custom_1, and gower with full settings retained in the table. This does not abbreviate the descriptive fallback for directly supplied tables without a label column. No label_width or wrapping argument was added.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 74,
@@ -915,10 +981,10 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-075",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "status": "addressed",
+      "reason": "On 2026-10-30 the author confirmed all Section 5 comments addressed and requested green. This annotation belongs to the final paragraph of Section 5.2 at the top of original page 22, before the Section 6 heading. Closed by author acceptance of the current presentation; no switch of the plotted metric is claimed in this colour update.",
       "pdf_colour_update_pending": false,
-      "pdf_colour": "original"
+      "pdf_colour": "green"
     },
     {
       "number": 76,
@@ -927,9 +993,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-076",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "The author replaced the flagged demonstrative this in the Section 6 opening with the fit-and-apply principle. Verified against the current saved source at the 2026-10-30 tracking checkpoint. The original ambiguous wording is gone; PDF colour awaits the next requested update.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -939,9 +1005,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-077",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Section 6.1 now explicitly identifies the function as manydist::knn_dist(), answering whether it belongs to this package. Verified against the current saved source at the 2026-10-30 tracking checkpoint. PDF colour awaits the next requested update.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -951,9 +1017,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-078",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Section 6.1 uses data_preds and distance_preds for direct predictions and workflow_preds for the workflow output. The intermediate evaluation tibble knn_preds was subsequently removed under R2-080. Green PDF colour is queued.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -964,7 +1030,7 @@
       "kind": "/Highlight",
       "review_id": "R2-079",
       "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
+      "reason": "The separate tibble conversion queried here disappeared when implementing R2-080. The workflow comparison now reads the class vector directly from workflow_preds$.pred_class. Left pending for author confirmation rather than closing an additional annotation.",
       "pdf_colour_update_pending": false,
       "pdf_colour": "original"
     },
@@ -975,9 +1041,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-080",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Replaced bind_cols()/yardstick::accuracy() with a predicted-by-observed species table computed directly from the prediction vector. The diagonal accounts for all 84 test cases (accuracy 1).",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -987,9 +1053,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-081",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Before Box 1, replaced the ambiguous training-matrix contrast with the dimensions and orientation of the distance input: 84 test rows by 249 training columns.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -999,9 +1065,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-082",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "The author removed the flagged sentence that described the mdist return value as a matrix. Box 1 instead explicitly extracts d_knn_test$distance for the precomputed-distance call. Closed by removal of the misleading wording and preservation of the correct extraction; this does not claim a new return-object explanation or matrix-dimension paragraph. Verified at the 2026-10-30 tracking checkpoint; PDF colour awaits the next requested update.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1011,9 +1077,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-083",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "The author removed the flagged warning that the matrix columns must be in the same order as the training outcomes. Box 1 computes the distances from penguin_train and supplies penguin_train$species directly, preserving alignment without the redundant warning. Closed by removal, verified at the 2026-10-30 tracking checkpoint; PDF colour awaits the next requested update.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1023,9 +1089,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-084",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "The prose introducing Box 1 and its caption explicitly contrast tabular knn_dist input with externally computed mdist test-to-training distances supplied to knn_dist together with the training outcomes. The side-by-side calls and following equality check make the requested summary explicit. Verified at the 2026-10-30 tracking checkpoint; PDF colour awaits the next requested update.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1035,9 +1101,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-085",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "At the author's request, Section 6 prose, the Section 6.1 heading, and Box 1 labels/caption now distinguish data input from distance input rather than tabular versus precomputed input. The direct prediction vectors are named data_preds and distance_preds following the author's subsequent naming choice. PDF green colour is queued.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1047,9 +1113,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-086",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Section 6.1 now briefly explains parsnip as the tidymodels common interface for specifying models independently of computational engines, cites Kuhn and Vaughan (2026), and identifies nearest_neighbor_dist as a manydist specification. Added the installed parsnip 1.6.0 package reference and DOI to the bibliography. PDF green colour is queued.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1059,9 +1125,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-087",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Highlight only, with no written request. Replaced ‘consumed’ with a direct description: step_mdist() supplies distances to training observations in place of the original predictors.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1071,9 +1137,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-088",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Highlight only, with no written request. Qualified manydist::nearest_neighbor_dist() in Box 2 and clarified its role as the five-neighbour classification model specification; no model settings changed.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1095,9 +1161,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-090",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Defined a recipe at first use in Section 6 and explained that purrr::map() creates one recipe per distance preset in Box 3.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1131,9 +1197,9 @@
       "author": "Michel",
       "kind": "/Highlight",
       "review_id": "R2-093",
-      "status": "pending",
-      "reason": "Not marked complete in this review pass; retain the original annotation colour.",
-      "pdf_colour_update_pending": false,
+      "status": "addressed",
+      "reason": "Clarified before Box 3 that clustering_recipes$u_mix contains instructions for computing the distances, not the distance matrix itself.",
+      "pdf_colour_update_pending": true,
       "pdf_colour": "original"
     },
     {
@@ -1209,7 +1275,29 @@
       "pdf_colour": "original"
     }
   ],
-  "previous_progress_pdf": "review-history/article_cc_mvdv_progress_before-2026-10-27-8d5be1a2.pdf",
-  "progress_source_sha256": "8d5be1a233bddf3949afc704d620b71f1a0470d1bf8afc8f437cdbe2f22c0ecf",
-  "progress_pdf_sha256": "83a68a296c8a93af42271b66f8196fa71ee181f4c967cb139847f7f1244ae9c2"
+  "previous_progress_pdf": "review-history/article_cc_mvdv_progress_before-2026-10-30-78dc90d7.pdf",
+  "progress_source_sha256": "78dc90d7a22a79783bd3e64d746b5182b5791d6068470acd71002a54e8ea3506",
+  "progress_pdf_sha256": "9e614bdaa01ec4bf3e6496e5a94fd739b77a1dc41fb6befaa33342f0de955631",
+  "last_manuscript_render": {
+    "date": "2026-12-16",
+    "manuscript_sha256": "d77a911022e3900867e848b7246447cc04820c663c34816b845a860685f23ac0",
+    "bibliography_sha256": "76a5f504c22235fc4521108540d2a53e5265f3988b62b5882766f6df79189d51",
+    "pdf": "dist/article.pdf",
+    "pdf_sha256": "587ef7d9d7f8c16637ca7ee82c59b9d41ac117ee60cb95911047868d4f75c428",
+    "pages": 36,
+    "script": "article_jss.R",
+    "script_sha256": "1a7e3aa8ebf3812aa5130bf2cc0dbc022f141eaf827885115e86570129db9e1a",
+    "note": "Author review: implemented and documented the optional comm_eps lower bound (Carlo 3) in Section 3.1 and Table 3. Rendered with a temporary installation of the updated package. Render verified; replication script and submission archive unchanged."
+  },
+  "last_submission_build": {
+    "date": "2026-12-09",
+    "directory": "dist/submission",
+    "archive": "dist/jss-submission.zip",
+    "archive_sha256": "ed8983a57e6330c24ace0e57e6bca25a02db9b2688f94874b057c2f54617718a",
+    "script": "article_jss.R",
+    "script_sha256": "1f6bdb9efdd02c9e4bf98961e60dfabdc5e3b43557af252a26b500c94e708cfb",
+    "source_package": "dist/submission/manydist_0.5.2.tar.gz",
+    "source_package_sha256": "be6e84e86acf26fbaffcd75632ebe7a74930a4facdd7f830465120260d79af2c",
+    "note": "Reused the unchanged manydist 0.5.2 source archive. A complete clean-session run of the archived replication script took 310.33 seconds; the README records the conditions. No comparative timing benchmark."
+  }
 }

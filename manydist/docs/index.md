@@ -11,13 +11,16 @@ distance measures for numerical, categorical, and mixed-type data.
 
 ## Installation
 
+This site documents **manydist 0.5.2**. To install the latest CRAN
+release:
+
 ``` r
 
-# install.packages("palmerpenguins")
-install.packages("manydist")
+install.packages(c("manydist", "palmerpenguins"))
 ```
 
-You can also install the development version from GitHub:
+If `packageVersion("manydist")` reports an earlier version, you can
+install the development version from GitHub:
 
 ``` r
 
@@ -25,7 +28,16 @@ You can also install the development version from GitHub:
 remotes::install_github("alfonsoIodiceDE/manydist_package", subdir = "manydist")
 ```
 
-### Initialization
+For the [nearest-neighbour
+workflow](https://alfonsoiodicede.github.io/manydist_package/articles/knn_workflows.md),
+also install the packages used for resampling, tuning and evaluation:
+
+``` r
+
+install.packages(c("rsample", "workflows", "tune", "yardstick"))
+```
+
+## Setup
 
 ``` r
 
@@ -42,10 +54,13 @@ The main function in `manydist` is
 It computes dissimilarities for numerical, categorical, and mixed-type
 data.
 
+We use the `penguins` data from the `palmerpenguins` package.
+
 ``` r
 
-penguins_small <- penguins |>
-  select(-year) |> drop_na()
+penguins_small <- palmerpenguins::penguins |>
+  select(-year) |>
+  drop_na()
 ```
 
 A mixed-type dissimilarity can be computed with a preset. For example,
@@ -53,10 +68,29 @@ A mixed-type dissimilarity can be computed with a preset. For example,
 
 ``` r
 
-D <- penguins_small |> select(-species) |> 
+D <- penguins_small |>
+  select(-species) |>
   mdist(preset = "gower")
 
-as.matrix(D$distance)[1:5,1:5] |> round(digits=2)
+D
+```
+
+``` R
+## MDist object
+##   preset : gower
+##   number of observations : 333
+##   number of continuous variables   : 4
+##   number of categorical variables   : 2
+##   parameters:
+##     - commensurability adjustment: FALSE
+```
+
+The resulting dissimilarity matrix can be inspected as follows.
+
+``` r
+
+as.matrix(D$distance)[1:5, 1:5] |>
+  round(digits = 2)
 ```
 
 ``` R
@@ -74,20 +108,21 @@ as an ordinary predictor.
 
 ``` r
 
-D_resp <- penguins_small |> mdist(
-  response = species,
-  preset = "u_dep"
-)
+D_resp <- penguins_small |>
+  mdist(
+    response = species,
+    preset = "u_dep"
+  )
 
 D_resp
 ```
 
 ``` R
 ## MDist object
-##   preset : u_dep 
-##   number of observations : 333 
-##   number of continuous variables   : 4 
-##   number of categorical variables   : 2 
+##   preset : u_dep
+##   number of observations : 333
+##   number of continuous variables   : 4
+##   number of categorical variables   : 2
 ##   parameters:
 ##     - categorical method: tvd
 ##     - numerical preprocessing: pc_scores
@@ -106,26 +141,26 @@ a numerical preprocessing method, and a commensurability rule.
 
 ``` r
 
-D_custom <- mdist(penguins_small |> select(-species),
-                  preset = "custom",
-                  method_cat = "matching",
-                  method_num = "std",
-                  commensurable = TRUE
-)
+D_custom <- penguins_small |>
+  select(-species) |>
+  mdist(
+    preset = "custom",
+    method_cat = "matching",
+    method_num = "std",
+    commensurable = TRUE
+  )
 
 D_custom
 ```
 
 ``` R
 ## MDist object
-##   preset : custom 
-##   number of observations : 333 
-##   number of continuous variables   : 4 
-##   number of categorical variables   : 2 
+##   preset : custom
+##   number of observations : 333
+##   number of continuous variables   : 4
+##   number of categorical variables   : 2
 ##   parameters:
 ##     - categorical method: matching
 ##     - numerical preprocessing: std
 ##     - commensurability adjustment: TRUE
-##     - number of principal components: 6
-##     - inertia threshold: NULL
 ```

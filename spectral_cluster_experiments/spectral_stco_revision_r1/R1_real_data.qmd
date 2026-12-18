@@ -237,7 +237,7 @@ the exact distance and clustering implementations used by the document.
 
 knitr::kable(data.frame(
   component = names(source_files),
-  file = unname(source_files),
+  file = substring(unname(source_files), nchar(revision_directory) + 2L),
   md5 = source_hashes,
   row.names = NULL
 ))
@@ -1727,7 +1727,7 @@ if (nrow(sensitivity_table)) {
 
 completion <- data.frame(
   dataset = dataset_registry$dataset,
-  artifact = unname(all_files),
+  artifact = substring(unname(all_files), nchar(revision_directory) + 2L),
   complete = file.exists(all_files),
   stringsAsFactors = FALSE
 )
@@ -1799,4 +1799,41 @@ unsupervised cluster recovery.
 #| label: session-information
 
 utils::sessionInfo()
+```
+
+# Three illustrations in the manuscript
+
+The primary comparison uses five groups for Star after pooling Red Dwarf and Brown Dwarf, and two groups each for South African Heart and Iranian Churn. The following tables use the saved fits, with the original 499-permutation gate.
+
+```{r}
+#| label: manuscript-real-results
+churn <- readRDS(file.path(raw_data_directory, "Iranian_churn_final_components.rds"))
+stopifnot(churn$n == 3150L, churn$gated_screen$gate_permutations == 499L)
+other <- unique(result_table[result_table$dataset %in% c("Star", "SAheart"),
+  c("dataset", "method_label", "ARI")])
+chg <- data.frame(dataset = "Iranian Churn", method_label = churn$benchmarks$method,
+                  ARI = churn$benchmarks$ARI)
+res <- rbind(other, chg)
+res$dataset[res$dataset == "SAheart"] <- "South African Heart"
+mat <- xtabs(ARI ~ dataset + method_label, data = res)
+stopifnot(nrow(res) == 24L, ncol(mat) == 8L)
+knitr::kable(as.matrix(mat), digits = 3, caption = "ARI against the external class labels.")
+```
+
+```{r}
+#| label: manuscript-real-geometry
+geometry <- do.call(rbind, lapply(c("Star", "SAheart"), function(dataset) {
+  path <- file.path(revision_directory, "results", "R1_label_free_diagnostics",
+                    paste0(dataset, ".rds"))
+  g <- readRDS(path)$geometry
+  data.frame(dataset = dataset, n = g$n, active_variables = g$active_variables,
+             relative_increment = g$added_to_baseline_mean_ratio,
+             neighbourhood_overlap = g$neighbourhood_overlap)
+}))
+geometry <- rbind(geometry, read.csv(file.path(raw_data_directory, "Iranian_churn_diagnostics.csv")))
+geometry$dataset[geometry$dataset == "SAheart"] <- "South African Heart"
+knitr::kable(geometry, digits = 3, row.names = FALSE,
+  caption = "Selected categorical variables, relative interaction increment and nearest-neighbour overlap.")
+knitr::kable(churn$classification$value$performance, digits = 3, row.names = FALSE,
+  caption = "Iranian Churn classification results from repeated stratified cross-validation.")
 ```

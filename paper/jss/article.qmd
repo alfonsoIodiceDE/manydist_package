@@ -1,5 +1,6 @@
 ---
-title: "Distance-based Learning for Mixed Data: The manydist Package"
+title: 'Distance-based Learning for Mixed-Type Data: The \pkg{manydist} Package'
+title-plain: 'Distance-based Learning for Mixed-Type Data: The manydist Package'
 author:
   - name: Alfonso Iodice D'Enza
     orcid: 0000-0002-6147-0052
@@ -47,24 +48,27 @@ abstract: |
   multidimensional scaling, and nearest-neighbour methods. Existing distance
   measures can
   suffer from importance biases: the contribution of a variable may depend on
-  its measurement type, distribution, scaling, or number of categories. We
-  present the R package manydist, which constructs mixed-variable distances
-  that account for such biases. We describe
-  distance construction, diagnostics, and benchmarking, showing how
-  leave-one-variable-out contributions and comparisons between candidate
-  distances make the choice of distance an inspectable part of an analysis
-  rather than a fixed preprocessing decision. We then illustrate how to
-  integrate distance construction into both unsupervised and supervised
-  pipelines. In particular, \textcolor{blue}{using a real world mixed data set we show the package can be used to implement clustering and classification pipelines.}
+  its measurement type, distribution, scaling, or number of categories.
+  \textcolor{authorteal}{We present the \proglang{R} package \pkg{manydist},
+  which constructs mixed-variable distances that address these biases by
+  equalising the average contributions of individual variables. The package
+  also provides association-aware distances that incorporate dependencies
+  among numerical variables and among categorical variables.}
+  \textcolor{authorteal}{We describe distance construction, diagnostics, and
+  benchmarking, showing how to assess the contribution of individual variables
+  and the sensitivity of analytical results to the choice of distance.}
+  \textcolor{michelgreen}{Using a
+  real-world mixed-type data set, we illustrate how to integrate distance construction
+  into clustering and classification pipelines with \pkg{manydist}.}
   
 keywords:
   - distance
-  - mixed data
+  - mixed-type data
   - commensurability
   - R
 keywords-formatted:
   - distance
-  - mixed data
+  - mixed-type data
   - commensurability
   - R
 header-includes:
@@ -72,67 +76,81 @@ header-includes:
   - \usepackage{needspace}
   - \usepackage{xcolor}
   - \usepackage[breakable]{tcolorbox}
+  - \AtBeginDocument{\raggedbottom\setlength{\emergencystretch}{10em}}
+  - |
+    \newtcolorbox[auto counter]{paperbox}[2][]{breakable, colback=black!2, colframe=black!25, boxrule=0.4pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt, fontupper=\footnotesize, fontlower=\footnotesize, colbacktitle=black!8, coltitle=black, before upper={\fvset{samepage=true}}, before lower={\fvset{samepage=true}}, fonttitle=\small\bfseries, title={#2}, title after break={#2 (continued)}, #1}
+    \newcommand{\paperboxcaption}[2]{\par\nopagebreak[4]\noindent{\small\textbf{Box~\ref*{#1}.} #2\par}\medskip}
   - '\newenvironment{pipelinephase}[1]{\par\noindent\def\pipelinephasename{#1}\begin{minipage}[t]{0.82\linewidth}\vspace{0pt}}{\end{minipage}\hfill\begin{minipage}[t]{0.16\linewidth}\vspace{0pt}\raggedleft\scriptsize\sffamily\bfseries\color{black!55}\pipelinephasename\end{minipage}\par\medskip}'
   - \definecolor{assocrevision}{RGB}{126,47,142}
+  - \definecolor{reviewcoral}{HTML}{B84938}
+  - \definecolor{michelgreen}{HTML}{14643C}
+  - \definecolor{authorteal}{HTML}{007C83}
   - \newcommand{\new}[1]{{\color{blue}#1}}
 ---
 
 ## Introduction
 
 Measuring the distance or dissimilarity between observations is a fundamental
-step in clustering, classification, multidimensional scaling
+step in clustering, classification, multidimensional scaling \textcolor{authorteal}{(MDS)}
 [@BorgGroenen2005], and nearest-neighbour methods.
 For numerical variables, standard metrics such as Euclidean and Manhattan
 distance are widely used. For categorical variables, simple matching and
 frequency-based dissimilarities are common. Real data, however, frequently
 combine numerical and categorical variables, and defining a distance that
 accounts for their different scales and measurement properties is not
-straightforward.
-
-A persistent difficulty is *importance bias*: the overall distance can be unequally affected by variables because of their type, scale, distribution, or number of categories. The mechanism is easiest to see for the simple matching dissimilarity, under which two observations differ on a categorical variable whenever they fall in different categories. As the number of categories grows, a random pair is more likely to differ, so the variable's expected contribution increases with the number of levels -- a nominal variable with many categories
-can dominate one with few, independently of any relationship to the phenomenon of interest. Gower's distance [@Gower1971], the most widely used mixed-variable construction, rescales each numerical variable to the unit interval by its range; because most observations fall well inside the extremes, the resulting mean pairwise distance is typically smaller than one, which is why Gower tends to favor categorical contributions [@Hennig2013; @foss2016]. Skewed distributions for the numerical variables amplify this effect: a long-tailed numerical variable is compressed further by range scaling, shrinking its contribution even more. These are undesirable factors in the calculation of an overall distance measure: @van2024unbiased describe these problems and formulate a general mixed-variable distance that do not suffer from them.
+straightforward. A persistent difficulty is *importance bias*: the overall distance can be unequally affected by variables because of their type, scale, distribution, or number of categories. The mechanism is easiest to see for the simple matching dissimilarity, under which two observations differ on a categorical variable whenever they fall in different categories. As the number of categories grows, a random pair is more likely to differ, so `\begingroup\color{authorteal}`{=latex}the variable's mean contribution tends to increase`\endgroup{}`{=latex} with the number of levels -- a nominal variable with many categories
+can dominate one with few, independently of any relationship to the phenomenon of interest. Gower's distance [@Gower1971], the most widely used mixed-variable construction, rescales each numerical variable to the unit interval by its range; because most observations fall well inside the extremes, the resulting mean pairwise distance is typically smaller than one, which is why Gower tends to \textcolor{authorteal}{favour} categorical contributions [@Hennig2013; @foss2016]. Skewed distributions for the numerical variables amplify this effect: a long-tailed numerical variable is compressed further by range scaling, shrinking its contribution even more.
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}To address these sources of importance bias, @van2024unbiased propose a general framework for constructing unbiased mixed-variable distances.`\endgroup{}`{=latex}
 The proposed unbiased mixed-variable distances have two essential
 properties: *multivariate additivity* and *commensurability*. Multivariate additivity requires the overall distance to be the sum of variable-specific contributions, so that each variable enters the total additively. Additivity alone does not make the contributions comparable, since a variable
-measured on a wider scale or split into more categories can still dominate the sum. Commensurability adds this missing calibration: the variable-specific distances are defined to be commensurable when the expected contribution of every variable is the same constant, so that no variable is favoured merely by its type, scale, or number of categories. In the general additive formulation, this is achieved by weighting each variable-specific dissimilarity by the reciprocal of its expected value. Together the two properties yield distances that are *unbiased* in the sense that measurement type and scale do not trivially drive a variable's influence.
+measured on a wider scale or split into more categories can still dominate the sum. \textcolor{authorteal}{Commensurability requires that each variable makes the same mean contribution to the overall distance. In the additive formulation, this is achieved by weighting each variable-specific dissimilarity by the reciprocal of its mean.} Together the two properties yield distances that are *unbiased* in the sense that measurement type and scale do not trivially drive a variable's influence.
+`\begingroup\color{michelgreen}`{=latex}Common distances such as Euclidean, Manhattan, Hamming, and Gower are constructed without accounting for associations among variables. In what follows, we refer to such distances as *independent distances*. However, when variables are associated, these distances may count the same information more than once.`\endgroup{}`{=latex}
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}To address this issue, *association-aware distances* explicitly incorporate associations among variables into their construction. Examples include Mahalanobis distance for numerical variables and categorical dissimilarities based on differences between conditional distributions [see @vandevelden2024categorical for an overview].`\endgroup{}`{=latex}
 
-Common distances such as Euclidean, Manhattan, Hamming, and Gower are independence-based: their variable-specific contributions are constructed without reference to associations among variables. When variables share information, these distances may count the same underlying contrast more than once, introducing redundancy into the distance calculation. \textcolor{blue}{In what follows, we use the term association-aware distances for distance measures that explicitly incorporate associations among variables in their construction. For example, Mahalanobis distance accounts for covariance among numerical variables, whereas categorical constructions can define category dissimilarities through total variation between conditional distributions} [@ahmad2007k; @vandevelden2024categorical].
-
-The \proglang{R} package
-\pkg{manydist} [@manydist2026] implements unbiased mixed-variable distances, independence-based and association-aware,
-as well as other mixed-variable distances that do not necessarily fall within
-the framework established in @van2024unbiased. This article focuses on the
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}The \proglang{R} package
+\pkg{manydist} [@manydist2026] implements both independent and association-aware
+unbiased mixed-variable distances within the framework proposed by @van2024unbiased.
+It also provides other mixed-variable distances that do not necessarily fall within this framework.
+For categorical variables, \pkg{manydist} offers simple matching, frequency-based
+and indicator-based measures, and dissimilarities that compare conditional
+distributions.`\endgroup{}`{=latex} This article focuses on the
 package implementation, variable-level diagnostics and comparison tools, and
 the seamless integration of distance computations into learning pipelines. The
 package's main function,
-\code{mdist()}, provides a unified entry point that:
+\code{mdist()}, provides a unified entry point that:\enlargethispage{\baselineskip}
 
 - computes variable-wise dissimilarities using a selected numerical
   preprocessing and categorical dissimilarity measure;
 - estimates variable-wise weights that enforce commensurability;
 - aggregates the contributions into an additive distance matrix;
-- retains the fitted preprocessing steps so that the same distance can be reapplied to new observations without having to re-estimate them.
+- \textcolor{michelgreen}{retains the fitted preprocessing information so that the same distance can be applied to new observations.}
 
-Beyond distance construction, \pkg{manydist} provides leave-one-variable-out (LOVO)
-diagnostics and pairwise comparisons of candidate distances, integration with
-\pkg{tidymodels} [@tidymodels] for predictive workflows, and distance-based interfaces to
-partitioning around medoids (PAM) and spectral clustering.
+```{=latex}
+\Needspace{3\baselineskip}
+```
 
-The remainder of the article begins with a brief overview of related
-\proglang{R} packages (@sec-others). In @sec-framework we briefly describe the methodological
-framework, stating multivariate additivity and commensurability and deriving
-the weights that equalize expected variable contributions in the numerical and
-categorical blocks. @sec-construction introduces the package interface, centred
-on `mdist()` and the `MDist` object that stores the fitted preprocessing.
-@sec-diagnostics covers leave-one-variable-out diagnostics and appraisal of
-candidate distances. @sec-pipelines moves from a direct interface for distance-based learning
-to \pkg{tidymodels} workflows for clustering and classification. @sec-conclusion concludes the paper.
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}In addition to distance construction, \pkg{manydist} provides leave-one-variable-out (LOVO)
+diagnostics and pairwise comparisons of candidate distances. It also integrates
+with \pkg{tidymodels} [@tidymodels] for predictive workflows and provides
+distance-based interfaces for partitioning around medoids (PAM) and spectral clustering.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}The remainder of this paper is organised as follows.
+@sec-others provides an overview of related \proglang{R} packages.
+@sec-framework briefly describes the methodological framework, introducing
+multivariate additivity and commensurability. @sec-construction presents the
+main functions of the package, focusing on `mdist()` and the resulting `MDist`
+object, which stores the computed distances and fitted preprocessing information.
+@sec-diagnostics covers leave-one-variable-out diagnostics and comparisons of
+candidate distances. @sec-pipelines illustrates the use of the package in
+clustering and classification pipelines, including its integration with
+\pkg{tidymodels}. @sec-conclusion concludes the paper.`\endgroup{}`{=latex}
 
 
 
 ## Related software {#sec-others}
 
 Several \proglang{R} packages provide distances for homogeneous numerical, categorical,
-or binary data. @tbl-related-homogeneous summarizes commonly used tools that
+or binary data. @tbl-related-homogeneous \textcolor{authorteal}{summarises} commonly used tools that
 serve as building blocks for clustering, multidimensional scaling, and
 nearest-neighbour methods.
 
@@ -161,40 +179,44 @@ format_related_software <- function(group) {
   output <- related_software |>
     dplyr::filter(.data$group == .env$group) |>
     dplyr::transmute(
-      Software = paste0(
-        .data$package,
-        "::",
-        .data[["function"]],
-        "()"
-      ),
-      Description = .data$description,
+      Software = if (knitr::is_latex_output()) {
+        paste0(
+          "\\pkg{", .data$package, "}\\texttt{::",
+          gsub("_", "\\_", .data[["function"]], fixed = TRUE), "()}"
+        )
+      } else {
+        paste0(.data$package, "::", .data[["function"]], "()")
+      },
+      Description = .data$description |>
+        sub("mixed-data distance", "mixed-variable distance", x = _, fixed = TRUE) |>
+        sub("Mixed-data clustering", "Clustering of mixed-type data", x = _, fixed = TRUE),
       .citation_key = .data$citation_key
     )
 
   if (knitr::is_latex_output()) {
-    middle_cell <- function(value, proportion) {
+    # Michel's review: show all six kmed::distmix() formulations in Table 2.
+    output$Description[output$.citation_key == "kmed"] <- paste0(
+      "\\textcolor{michelgreen}{Mixed-variable distances: Gower, Podani, ",
+      "Wishart, Huang, Harikumar--PV, and Ahmad--Dey.}"
+    )
+
+    middle_cell <- function(value, proportion, left) {
       width <- paste0(
         "(\\linewidth - 2\\tabcolsep) * ",
         "\\real{", proportion, "}"
       )
       paste0(
-        "\\multicolumn{1}{>{\\raggedright\\arraybackslash}m{",
-        width,
-        "}}{",
+        "\\multicolumn{1}{", if (left) "@{}" else "",
+        ">{\\raggedright\\arraybackslash}m{", width, "}",
+        if (left) "" else "@{}", "}{",
         value,
         "}"
       )
     }
 
-    software_labels <- dplyr::if_else(
-      stringr::str_detect(output$Software, "_"),
-      paste0("\\detokenize{", output$Software, "}"),
-      output$Software
-    )
-
     software_entries <- paste0(
-      "\\shortstack[l]{",
-      software_labels,
+      "\\shortstack[l]{{\\small ",
+      output$Software, "}",
       "\\\\[-2pt]{\\footnotesize \\citep{",
       output$.citation_key,
       "}}}"
@@ -202,8 +224,8 @@ format_related_software <- function(group) {
 
     output <- output |>
       dplyr::mutate(
-        Software = middle_cell(software_entries, "0.3500"),
-        Description = middle_cell(.data$Description, "0.6500"),
+        Software = middle_cell(software_entries, "0.3500", left = TRUE),
+        Description = middle_cell(.data$Description, "0.6500", left = FALSE),
         Software = dplyr::if_else(
           dplyr::row_number() == 1L,
           .data$Software,
@@ -223,7 +245,7 @@ format_related_software <- function(group) {
   }
 
   output |>
-    dplyr::select(-.data$.citation_key)
+    dplyr::select(-".citation_key")
 }
 
 knitr::kable(
@@ -235,30 +257,43 @@ knitr::kable(
 \endgroup
 ```
 
-For numerical data, \pkg{stats::dist()} supplies the standard metrics, while
-\pkg{proxy::dist()} offers an extensible catalogue and user-defined measures.
-\pkg{parallelDist::parDist()} and \pkg{Rfast::Dist()} target larger numerical problems with
+For numerical data, \pkg{stats}\texttt{::dist()} supplies the standard metrics, while
+\pkg{proxy}\texttt{::dist()} offers an extensible catalogue and user-defined measures.
+\pkg{parallelDist}\texttt{::parDist()} and \pkg{Rfast}\texttt{::Dist()} target larger numerical problems with
 parallel or compiled implementations. For categorical and binary data,
-\pkg{klaR::kmodes()} uses matching dissimilarities, \pkg{arules::dissimilarity()} supports
-sparse transaction data, and \pkg{nomclust::nomclust()} provides frequency-weighted
+\pkg{klaR}\texttt{::kmodes()} uses matching dissimilarities, \pkg{arules}\texttt{::dissimilarity()} supports
+sparse transaction data, and \pkg{nomclust}\texttt{::nomclust()} provides frequency-weighted
 similarities.
 
-Packages for mixed data are summarized in @tbl-related-mixed and fall into three broad families. The first comprises implementations of Gower's
-coefficient: \pkg{cluster::daisy()} (`gower` is one of the implemented metrics), \pkg{FD::gowdis()}, \pkg{StatMatch::gower.dist()}, and \pkg{gower::gower\_dist()}. These are variants of the same underlying construction rather than independent distance measures, sharing its range-standardization scheme and its tendency to give relatively greater influence to categorical variables when many categorical attributes are present or when standardized numerical differences are comparatively small. The second family controls the relative influence of numerical and categorical information through explicit weighting. \pkg{clustMixType::kproto()} combines numerical and categorical dissimilarities within the k-prototypes algorithm [@Huang1998kprototypes], using a weighting parameter $\lambda$ that may be specified or estimated automatically, while \pkg{kmed::distmix()} implements several established mixed-data distances, including the Gower, Podani, Wishart, Huang, Harikumar, and Ahmad formulations. The third family learns an adaptive mixed-data distance from the data. Related to this family, \pkg{kamila::kamila()} balances the numerical and categorical contributions through a weighting estimated from the data rather than specified in advance, and \pkg{clustrd::cluspcamix()} couples dimension reduction to the clustering objective so that the representation and the partition are chosen together. Both address the balance between variable types as part of a clustering procedure, whereas the constructions developed here fix it in the distance itself, before any algorithm is applied. \pkg{kdml::dkss()} constructs a kernel-based distance in which variable-specific bandwidths are estimated from the data and determine each variable's contribution to the resulting metric.
+Packages for mixed-type data are \textcolor{authorteal}{summarised} in @tbl-related-mixed and fall into three broad families.
 
-Many existing interfaces for data-adaptive distances compute the distance
-directly from all observations supplied to them and do not expose separate
-fitting and application operations. By contrast, for supported distance
-specifications, \pkg{manydist} explicitly separates these operations. Within
-each resample, the numerical preprocessing, category dissimilarities, and
-commensurability weights are estimated using only the observations assigned to
-model fitting and then held fixed when distances are computed for the
-observations assigned to evaluation. Estimating these quantities once on the
-complete data set before resampling would allow the evaluation observations to
-influence the learned distance and would therefore introduce data leakage.
-@sec-pipelines illustrates this fit-and-apply procedure.
+`\begingroup\color{michelgreen}`{=latex}The first comprises implementations of Gower's coefficient, available through
+\pkg{cluster}\texttt{::daisy()} (`gower` is one of the implemented metrics),
+\pkg{FD}\texttt{::gowdis()}, \pkg{StatMatch}\texttt{::gower.dist()}, and
+\pkg{gower}\texttt{::gower\_dist()}.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}The second family comprises methods that use explicit weights to balance the contributions of numerical and categorical variables.`\endgroup{}`{=latex}
+\pkg{clustMixType}\texttt{::kproto()} combines numerical and categorical dissimilarities within the k-prototypes algorithm [@Huang1998kprototypes], using a weighting parameter $\lambda$ that may be specified or estimated automatically.
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}The function \pkg{kmed}\texttt{::distmix()} implements several established mixed-variable distances [@kmed].`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}The third family comprises methods that adapt the distance to the observed data.
+For example, \pkg{kdml}\texttt{::dkss()} constructs a kernel-based distance in which
+variable-specific bandwidths are estimated from the data. Related approaches
+integrate the treatment of numerical and categorical variables directly into
+the clustering procedure. In particular, \pkg{kamila}\texttt{::kamila()} combines
+kernel density estimation for continuous variables with multinomial modelling
+for categorical variables, whereas \pkg{clustrd}\texttt{::cluspcamix()} jointly
+performs dimension reduction and clustering for mixed-type data. In contrast
+to these latter two approaches, \pkg{manydist} constructs distances independently
+of the algorithm subsequently applied to them.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}Many existing distance functions compute distances directly from the observations
+supplied to them. In contrast, \pkg{manydist} allows distances fitted on training
+data to be applied to new observations, facilitating their integration into
+model selection workflows (@sec-pipelines).`\endgroup{}`{=latex}
 
 ```{=latex}
+\Needspace{24\baselineskip}
 \begingroup
 \makeatletter
 \let\paperLongtableCaption\LT@caption
@@ -281,16 +316,6 @@ knitr::kable(
 \endgroup
 ```
 
-The packages reviewed above provide a broad collection of
-mixed-data distances and specialized distance-based methods: \pkg{manydist}  complements this ecosystem by treating distance construction as a fitted and
-inspectable component of an analysis. It combines additive and commensurable
-distances with association-aware constructions, diagnostics
-for examining variable contributions and comparing candidate distances, and
-interfaces for clustering and predictive modeling. For data-adaptive
-specifications used within resampling, the numerical preprocessing, category
-dissimilarities, and commensurability weights are estimated from the training
-data and then held fixed when computing test-to-training distances.
-
 The \pkg{manydist} package is available from the Comprehensive R Archive Network (CRAN)
 at \url{https://CRAN.R-project.org/package=manydist}. The package website,
 \url{https://alfonsoiodicede.github.io/manydist_package/}, provides reference
@@ -300,23 +325,24 @@ presented below.
 
 ## A unified mixed-variable distance framework {#sec-framework}
 
-We follow the notation of @van2024unbiased. Let $I$ be the number of
-observations and let $Q=Q_{n}+Q_{c}$ be the number of variables, partitioned
-into $Q_{n}$ numerical and $Q_{c}$ categorical variables. Observed mixed, numerical, and categorical vectors
-are denoted by $\mathbf{x}$, $\mathbf{x}^n$, and $\mathbf{x}^c$; their random
-counterparts use $\bm{X}$. The observed $I\times Q$ data matrix is denoted by
-$\mathbf{X}_{\mathrm{obs}}$.
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}In this section, we briefly summarise the mixed-variable distance framework
+proposed by @van2024unbiased, focusing on its implementation in \pkg{manydist}.`\endgroup{}`{=latex}
+`\begingroup\color{michelgreen}`{=latex}Let $I$ be the number of observations and $Q=Q_n+Q_c$ the number of variables,
+of which $Q_n$ are numerical and $Q_c$ categorical. For observation $i$, let
+$\mathbf{x}_i$ denote the complete vector of observed values and
+$\mathbf{x}_i^n$ and $\mathbf{x}_i^c$ its numerical and categorical subvectors,
+respectively.`\endgroup{}`{=latex}
 
-For observed vectors $\mathbf{x}_i$ and $\mathbf{x}_l$, manydist constructs an
-overall distance by combining contributions from the numerical and categorical
-blocks. Using variable-wise dissimilarities $\delta_j$ and weights $w_j$, the
+`\begingroup\color{michelgreen}`{=latex}For two observations $\mathbf{x}_i$ and $\mathbf{x}_l$, \pkg{manydist} constructs
+an overall distance by combining contributions from the numerical and
+categorical blocks.`\endgroup{}`{=latex} Using variable-wise dissimilarities $\delta_j$ and weights $w_j$, the
 general setup is
 
 $$
 \begin{aligned}
-d(\mathbf{x}_i,\mathbf{x}_l)
-&=\sum_{j=1}^{Q}d_j(\mathbf{x}_i,\mathbf{x}_l)\\
-&=\sum_{h=1}^{Q_{n}}w_h\,\delta_h^n(\mathbf{x}_i^n,\mathbf{x}_l^n)
+d(\mathbf{x}_i,\mathbf{x}_l) ={}&
+ \sum_{j=1}^{Q}d_j(\mathbf{x}_i,\mathbf{x}_l) \mathrel{\textcolor{authorteal}{=}}{}\\
+&\sum_{h=1}^{Q_{n}}w_h\,\delta_h^n(\mathbf{x}_i^n,\mathbf{x}_l^n)
  +\sum_{k=1}^{Q_{c}}w_k\,\delta_k^c(\mathbf{x}_i^c,\mathbf{x}_l^c).
 \end{aligned}
 $$ {#eq-mixed-distance}
@@ -331,53 +357,37 @@ cross-type associations inside these component dissimilarities.
 <!-- \color{blue} -->
 <!-- ``` -->
 
-For $Q$-dimensional observations
-$\mathbf{x}_i=(x_{i1},\ldots,x_{iQ})$ and
-$\mathbf{x}_l=(x_{l1},\ldots,x_{lQ})$, a
-function $d:\mathcal{X}^Q\times\mathcal{X}^Q\rightarrow[0,\infty)$ is
-*multivariate additive* if
-
-$$
-d(\mathbf{x}_i,\mathbf{x}_l)
-=\sum_{j=1}^{Q}d_j(\mathbf{x}_i,\mathbf{x}_l),
-$$ {#eq-additivity}
-
-where $d_j(\mathbf{x}_i,\mathbf{x}_l)$ is the contribution associated with
-variable $j$. If every $d_j$ is a metric on $\mathcal{X}^Q$, their sum is
-also a metric [see @van2024unbiased for the proof].
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}A distance is said to be *multivariate additive* if it can be expressed
+as a sum of variable-specific contributions, as in @eq-mixed-distance.
+If each contribution $d_j$ is a metric on the observation space, their sum
+is also a metric [see @van2024unbiased for the proof].`\endgroup{}`{=latex}
 
 For the numerical block, the additive construction uses weighted Manhattan
 contributions on possibly transformed coordinates:
 
 $$
-d_{\mathrm{num}}(\mathbf{x}_i,\mathbf{x}_l)
+d_n(\mathbf{x}_i,\mathbf{x}_l)
 =\sum_{h=1}^{Q_{n}}w_h
 \left|f_h(\mathbf{x}_i)-f_h(\mathbf{x}_l)\right|,
 $$ {#eq-numerical-distance}
 
-where $f_h$ may be a univariate or multivariate transformation. Common transformations of the starting values may be required to deal with different measurement scales:
+where $f_h$ may be a univariate or multivariate transformation.
 
-- **standard-deviation scaling:** $(x-\bar{x})/s_x$, which uses all
-  observations rather than only the extremes;
-- **range scaling:** $(x-x_{\min})/(x_{\max}-x_{\min})$, as in Gower's
-  distance, which preserves the distributional shape but, for the
-  non-commensurable presets, is sensitive to outliers through the extremes;
-- **robust scaling:** $(x-x_{\mathrm{Med}})/(x_{Q_3}-x_{Q_1})$, which replaces
-  the mean and standard deviation with the median and interquartile range and
-  so resists outliers in those same presets.
+`\begingroup\color{michelgreen}`{=latex}Common transformations of numerical variables include standard-deviation
+scaling, which centres each variable at its mean and divides by its standard
+deviation; range scaling, which subtracts the minimum and divides by the
+range; and robust scaling, which centres each variable at its median and
+divides by its interquartile range.`\endgroup{}`{=latex}
 
-For categorical variable $k$ with $q_k$ categories, let
-$\mathbf{z}_{ik}$ denote the $q_k$-dimensional indicator vector identifying
-the category observed for individual $i$. This vector contains one entry equal
-to one, corresponding to the observed category, and all remaining entries equal
-to zero. Stacking these vectors gives the $I \times q_k$ indicator matrix
-$\mathbf{Z}_k$.
+`\begingroup\color{michelgreen}`{=latex}For a categorical variable $k$ with $q_k$ categories, let $\bm{\Delta}_k$
+be a $q_k \times q_k$ matrix whose entry $\delta_{k,ab}$ specifies the
+dissimilarity between categories $a$ and $b$. Typically, $\delta_{k,aa}=0$
+and $\delta_{k,ab}=\delta_{k,ba}$.`\endgroup{}`{=latex}
 
-Let $\bm{\Delta}_k$ be a $q_k \times q_k$ matrix whose entry
-$\delta_{k,ab}$ specifies the dissimilarity between categories $a$ and
-$b$. Typically, $\delta_{k,aa}=0$ and
-$\delta_{k,ab}=\delta_{k,ba}$. The observation-level dissimilarity matrix for
-variable $k$ is then
+`\begingroup\color{michelgreen}`{=latex}Furthermore, let $\mathbf{z}_{ik}$ denote the $q_k$-dimensional indicator
+vector identifying the category observed for individual $i$. Stacking these
+vectors as rows yields the $I \times q_k$ indicator matrix $\mathbf{Z}_k$.
+The observation-level dissimilarity matrix for variable $k$ is then`\endgroup{}`{=latex}
 
 \begin{equation}
 \mathbf{D}_k
@@ -386,27 +396,8 @@ variable $k$ is then
 \label{eq:categorical-distance-matrix}
 \end{equation}
 
-Its $(i,l)$th entry is
-
-\begin{equation}
-[\mathbf{D}_k]_{il}
-=
-\mathbf{z}_{ik}^{\top}
-\bm{\Delta}_k
-\mathbf{z}_{lk}
-=
-\delta_{k,ab},
-\qquad
-\text{when } x_{ik}=a \text{ and } x_{lk}=b.
-\label{eq:categorical-distance-entry}
-\end{equation}
-
-Because each indicator vector selects exactly one row and one column of
-$\bm{\Delta}_k$, the $(i,l)$th entry of $\mathbf{D}_k$ is simply the
-dissimilarity assigned to the categories held by observations $i$ and $l$.
-This representation separates category membership, encoded by
-$\mathbf{Z}_k$, from the rule used to compare categories, encoded by
-$\bm{\Delta}_k$. For simple matching, all distinct categories have
+`\begingroup\color{michelgreen}`{=latex}The $(i,l)$th entry of $\mathbf{D}_k$ is the dissimilarity assigned to the
+categories observed for individuals $i$ and $l$.`\endgroup{}`{=latex} For simple matching, all distinct categories have
 dissimilarity one; in association-aware constructions, the entries of
 $\bm{\Delta}_k$ are instead estimated from relationships with other variables
 or with a response.
@@ -415,10 +406,10 @@ Consequently, the additive contribution of the complete categorical block is
 
 $$
 \begin{aligned}
-d_{\mathrm{c}}(\mathbf{x}_i,\mathbf{x}_l)
-&=\sum_{k=1}^{Q_{c}}w_k\,
-\delta_k^c(\mathbf{x}_i^c,\mathbf{x}_l^c)\\
-&=\sum_{k=1}^{Q_{c}}w_k\,
+d_c(\mathbf{x}_i,\mathbf{x}_l) ={}&
+ \sum_{k=1}^{Q_{c}}w_k\,
+\delta_k^c(\mathbf{x}_i^c,\mathbf{x}_l^c) \mathrel{\textcolor{authorteal}{=}}{}\\
+&\sum_{k=1}^{Q_{c}}w_k\,
 \mathbf{z}_{ik}^{\top}\bm{\Delta}_k\mathbf{z}_{lk}.
 \end{aligned}
 $$ {#eq-categorical-distance}
@@ -429,121 +420,91 @@ $$ {#eq-categorical-distance}
 
 
 
-### Commensurability
+### Commensurability {#sec-commensurability}
 
-We call a mixed-variable distance *unbiased* when it is multivariate additive
-and its variable contributions are *commensurable*, so their expected
-magnitudes do not depend on measurement type or scale.
-
-
-
-
-
-Let $\bm{X}_i=(X_{i1},\ldots,X_{iQ})$ denote the random vector
-corresponding to observation $i$. The variable contributions are *commensurable*
-when, for every $j$ and $i\ne l$,
-
-$$
-\mathbb{E}\!\left[d_j(\bm{X}_i,\bm{X}_l)\right]=c,
-$$ {#eq-commensurability}
-
-where the particular value of the constant $c$ is unimportant. Additivity
-provides an interpretable decomposition; commensurability places those
-contributions on equivalent expected scales.
-
-For components with positive expected dissimilarity, commensurability in
-@eq-mixed-distance follows from the population weights
-
-$$
-w_h=
-\frac{1}{
-  \mathbb{E}[\delta_h^n(\bm{X}_i^n,\bm{X}_l^n)]
-},
-\qquad
-w_k=
-\frac{1}{
-  \mathbb{E}[\delta_k^c(\bm{X}_i^c,\bm{X}_l^c)]
-}.
-$$ {#eq-population-weights}
-
-In practice, manydist estimates these expectations from the observed pairs,
-provided the resulting component means are positive:
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}Following @van2024unbiased, a mixed-variable distance is considered *unbiased*
+when it is multivariate additive and its variable contributions are *commensurable*.
+For variable-wise commensurability, \pkg{manydist} weights each variable with
+positive mean dissimilarity so that its mean contribution to the overall
+distance equals one. The means are taken over all $I^2$ entries of the
+corresponding training dissimilarity matrices, including the zero diagonal.
+The \textcolor{authorteal}{default} weights in @eq-mixed-distance are then given by
 
 $$
 \begin{aligned}
-m_h&=\frac{1}{I(I-1)}\sum_{i\ne l}
+m_h&=\frac{1}{I^2}\sum_{i=1}^{I}\sum_{l=1}^{I}
 \delta_h^n(\mathbf{x}_i^n,\mathbf{x}_l^n),
 &\quad w_h&=\frac{1}{m_h},\\
-m_k&=\frac{1}{I(I-1)}\sum_{i\ne l}
+m_k&=\frac{1}{I^2}\sum_{i=1}^{I}\sum_{l=1}^{I}
 \delta_k^c(\mathbf{x}_i^c,\mathbf{x}_l^c),
 &\quad w_k&=\frac{1}{m_k}.
 \end{aligned}
 $$ {#eq-empirical-weights}
 
-Thus, each variable-wise distance is divided by its empirical mean before the
-contributions are combined.
+```{=latex}
+\endgroup
+```
 
-For a numerical variable $h$, the location-scale transformations introduced
-above are vacuous once variable-wise commensurability is applied. Each has the
-form $f_h(x)=(x-a_h)/b_h$, so the offset cancels in the
-difference and the scale factor cancels between
-$\left|f_h(\mathbf{x}_i)-f_h(\mathbf{x}_l)\right|$ and $m_h$; the three yield
-identical distances, and identical to the untransformed variables. The scaling
-choice is therefore consequential only for the non-commensurable settings.
+`\begingroup\color{authorteal}\hypersetup{citecolor=authorteal,linkcolor=authorteal}`{=latex}By default (`comm_eps = NULL`), variables with zero mean dissimilarity make no contribution to the training distances. For a near-constant variable, a small positive $m_j$ can yield a large weight. Setting `comm_eps` to $\varepsilon>0$ caps the weight at $1/\varepsilon$ by using $w_j=1/\max(m_j,\varepsilon)$ [@van2024unbiased]. A variable with $m_j<\varepsilon$ then contributes less than one on average. Choose $\varepsilon$ using only the training data, on the scale of the dissimilarities after preprocessing.`\endgroup{}`{=latex}
 
+`\begingroup\color{michelgreen}`{=latex}The three numerical scaling transformations introduced above are of the form
+$f(x)=(x-a)/b$, with $b>0$. Since absolute differences are invariant under
+translation and the scale factor cancels upon division by the mean absolute
+difference, all three transformations yield the same commensurable distances
+as the untransformed variables.`\endgroup{}`{=latex} \textcolor{authorteal}{This equivalence need not hold when the lower bound is active.}
 
-For categorical variable $k$, let $\bm{p}_k$ denote the vector of category
-probabilities. Its expected unweighted contribution is
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}For categorical variable $k$, the mean dissimilarity in @eq-empirical-weights
+can equivalently be written as
 
 $$
-\mathbb{E}[\delta_k^c(\bm{X}_i^c,\bm{X}_l^c)]
-=\bm{p}_k^\top\bm{\Delta}_k\bm{p}_k,
+m_k=\bm{p}_k^\top\bm{\Delta}_k\bm{p}_k,
 $$ {#eq-categorical-mean}
 
-which depends on the number and prevalence of categories and on
-$\bm{\Delta}_k$. For simple matching, for example,
-$\bm{\Delta}_k=\mathbf{1}\mathbf{1}^\top-\mathbf{I}$ and the expected
-contribution reduces to $1-\bm{p}_k^\top\bm{p}_k$, which for equally likely
-categories equals $(q_k-1)/q_k$. \textcolor{blue}{More generally, categorical variables need not have the same expected contribution even when they are measured on the same nominal scale. Differences in their category distributions and in the dissimilarity construction itself can induce unequal contributions; see} @van2024unbiased \textcolor{blue}{for a more detailed treatment. Simple matching provides a particularly transparent example: its expected contribution increases toward one as the number of categories grows, so a matching variable with many levels contributes more than one with few. The weights in} @eq-empirical-weights \textcolor{blue}{correct these differences in expected contribution and thereby restore commensurability.}
+where $\bm{p}_k=I^{-1}\sum_{i=1}^{I}\mathbf{z}_{ik}$ is the vector of observed
+relative category frequencies. For simple matching,
+$\bm{\Delta}_k=\mathbf{1}\mathbf{1}^\top-\mathbf{I}$, so
+$m_k=1-\bm{p}_k^\top\bm{p}_k$. If all $q_k$ categories occur equally often,
+$m_k=(q_k-1)/q_k$. More generally, the number of categories, their relative
+frequencies and the choice of dissimilarity can all affect a variable's mean
+contribution before weighting [see @van2024unbiased].`\endgroup{}`{=latex}
 
 ### Association-aware distances
 
-Commensurability corrects differences in the magnitude of the
-variable contributions, but it does not account for information
-shared by several variables. \textcolor{blue}{The general formulation in} @eq-mixed-distance \textcolor{blue}{does permit incorporation of
-such associations as a contribution indexed by variable $j$ may depend on the complete
-same-type vectors $\mathbf{x}_i^n,\mathbf{x}_l^n$ or
-$\mathbf{x}_i^c,\mathbf{x}_l^c$ rather than only on the values for variable $j$. We refer to dissimilarities that incorporate this joint multivariate structure as association-aware distances.}
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}For numerical variables, associations can be incorporated using the
+Mahalanobis distance or, to preserve multivariate additivity, through
+principal-component scaling, as described in @van2024unbiased.`\endgroup{}`{=latex}
 
-For numerical variables, association awareness can be introduced through principal-component scaling, as described in @van2024unbiased. The numerical variables are first transformed to principal-component coordinates, so that the resulting contributions reflect the dependence structure among the original variables. Applying commensurability separately to the transformed coordinates gives each retained component the same expected contribution to the overall distance.
+`\begingroup\color{michelgreen}`{=latex}Applying commensurability separately to the retained principal components \textcolor{authorteal}{(PCs)}
+gives each the same mean contribution, potentially giving undue influence to
+low-variance directions. Alternatively, \pkg{manydist} applies a single
+weight to the Manhattan distance between whitened scores so that the mean
+contribution of the numerical block over distinct training pairs equals the
+number of original numerical variables, $Q_n$.`\endgroup{}`{=latex}
 
-This component-wise scaling may, however, give relatively large influence to principal components that explain little variation in the original data. To accommodate this case, \pkg{manydist} also provides a groupwise commensurability option, in which the numerical block is scaled as a whole rather than equalizing the contribution of each transformed coordinate separately. This preserves the relative importance of the principal components while placing the overall numerical block on a scale comparable with the categorical contribution.
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}For categorical variables, associations can be incorporated using conditional
+distributions, following @vandevelden2024categorical. For the observed
+categories of variable $k$, let
 
+$$
+\mathbf{R}^{k'\mid k}=(\mathbf{Z}_k^\top\mathbf{Z}_k)^{-1}
+\mathbf{Z}_k^\top\mathbf{Z}_{k'}
+$$
 
-\textcolor{blue}{The category-dissimilarity
-matrix provides a common representation for independence- and
-association-based constructions, following} @vandevelden2024categorical. \textcolor{blue}{For categorical variables, association enters through conditional
-distributions rather than a covariance matrix.} For an association-based construction, assuming every retained category is
-observed, let
-$\mathbf{R}^{k'\mid k}=(\mathbf{Z}_k^\top\mathbf{Z}_k)^{-1}
-\mathbf{Z}_k^\top\mathbf{Z}_{k'}$ be the conditional distribution of variable
-$k'$ given the categories of variable $k$. Dissimilarities between two
-categories $a$ and $b$ of variable $k$ compare the corresponding rows
-$\mathbf{r}_a$ and $\mathbf{r}_b$, using total variation [@ahmad2007k] or a
-symmetric Kullback--Leibler construction [@le2005association]. Under
-independence, every category of $k$ induces the same conditional distribution
-of $k'$, so the rows coincide and the association-based category
-dissimilarities vanish. They increase as the categories become more distinct
-in what they imply about the other categorical variables. If a variable's
-dissimilarities vanish identically, its mean in @eq-empirical-weights is zero;
-the reciprocal-mean weight is then undefined, so the implementation must either
-retain that component as a zero contribution or apply an explicitly stated
-fallback rule.
+denote the matrix of conditional relative frequencies of variable $k'$ given
+variable $k$. Dissimilarities between categories $a$ and $b$ of variable $k$
+are obtained by comparing the corresponding rows $\mathbf{r}_a$ and
+$\mathbf{r}_b$. Examples include the total variation distance \textcolor{authorteal}{(TVD)}
+[see @vandevelden2024categorical, Theorem 3] and the symmetric
+Kullback--Leibler divergence [@le2005association]. Both yield zero
+dissimilarity for identical conditional distributions. Further options
+for comparing these distributions are available in \pkg{manydist} through
+\pkg{philentropy} [@drost2018philentropy].`\endgroup{}`{=latex}
 
-
-
-\textcolor{blue} {An association-based categorical distance whose category dissimilarities are constructed using their associations with a response variable is defined} *response-aware*, \textcolor{blue} {as proposed by} @vandevelden2024categorical. In particular, when a response $\mathbf{y}$ is supplied, $\mathbf{R}^{y\mid k}$ records its distribution within each category of predictor $k$. The category dissimilarity is then determined based on differences in these distributions across the response-variable classes.  
-
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}When a categorical response variable $y$ is available, a *response-aware*
+distance can be constructed by comparing the conditional relative frequencies
+of $y$ within each category of predictor $k$, as proposed by
+@vandevelden2024categorical. In this case, $\mathbf{R}^{y\mid k}$ replaces
+$\mathbf{R}^{k'\mid k}$.`\endgroup{}`{=latex}
 
 ```{=latex}
 \Needspace{8\baselineskip}
@@ -551,24 +512,37 @@ fallback rule.
 
 ## Distance construction {#sec-construction}
 
-The \pkg{manydist} package separates the construction of a distance from its subsequent diagnostic and modeling uses. This section introduces distance construction with `mdist()`, including custom specifications, named presets, response-aware distances, and application to new observations. The following sections build on these fitted distance objects for diagnostics and learning pipelines.
+`\begingroup\color{michelgreen}`{=latex}This section introduces distance construction with `mdist()`, including custom
+specifications, named presets, response-aware distances, and application to
+new observations.`\endgroup{}`{=latex}
+
+```{=latex}
+\Needspace{6\baselineskip}
+```
 
 ### Data preparation
 
-The examples use the Palmer penguins data from the \pkg{palmerpenguins} package. We retain four numerical variables, two categorical variables, and the categorical response `species`, which will later be used as a response variable. Observations with missing values are removed. The categorical variables are stored as factors, as required for their categorical treatment by `mdist()`.
+`\begingroup\color{michelgreen}`{=latex}To illustrate the use of \pkg{manydist}, we use the Palmer penguins data from
+the \pkg{palmerpenguins} package `\begingroup\color{authorteal}\hypersetup{citecolor=authorteal}`{=latex}[@palmerpenguins]`\endgroup{}`{=latex}. We retain four numerical and three
+categorical variables, of which `species` serves as the response.
+
+The `mdist()` function treats numeric and integer variables as numerical,
+whereas categorical variables should be stored as factors. Character
+variables and binary variables coded as 0/1 should therefore be converted
+to factors when they represent categorical information. Missing values
+should be handled beforehand. Here, we exclude `year` and remove incomplete
+observations.
 
 ```{r}
 #| label: prepare-penguins-analysis
-library("manydist")
+
 penguins <- palmerpenguins::penguins |>
-  dplyr::select(-year)|>
-  tidyr::drop_na() |>
-  dplyr::mutate(
-    dplyr::across(c(species, island, sex), as.factor)
-  )
+  dplyr::select(-year) |>
+  tidyr::drop_na()
 ```
 
-To illustrate later how a fitted distance can be applied to new observations, we split the data into training and test sets. The response variable is retained in both data frames: it can be excluded when constructing predictor-only distances or supplied through the `response` argument when a response-aware distance is required.
+To illustrate how a fitted distance can be applied to new observations,
+we split the data into training and test sets.`\endgroup{}`{=latex}
 
 ```{r}
 #| label: split-penguins-analysis
@@ -589,28 +563,34 @@ The central function `mdist()` constructs distances for numerical, categorical, 
 
 * `method_num`, which determines the preprocessing of the numerical variables;
 * `method_cat`, which determines the dissimilarity used for categorical variables; and
-* `commensurable`, which determines whether the component contributions are rescaled to have equal expected contributions before they are combined.
+* `\begingroup\color{michelgreen}`{=latex}`commensurable`, which determines whether the components are rescaled to have equal mean contributions.`\endgroup{}`{=latex}
 
-The variables in `x` should have the appropriate R classes before calling `mdist()`. \textcolor{blue}{Numerical variables, including integer-valued variables, are treated as numerical, whereas categorical variables should be stored as factors. Character variables should therefore be converted to factors when they represent categorical information. Likewise, binary variables coded numerically as 0/1 are treated as numerical unless converted to factors.}
+The main arguments are \textcolor{authorteal}{summarised} below. The default specification uses no preliminary numerical scaling, total-variation dissimilarities for categorical variables, and commensurability. `\begingroup\color{michelgreen}`{=latex}When `method_num` is left unspecified, it resolves to `"none"` if `commensurable = TRUE`, and to `"std"` if `commensurable = FALSE`.`\endgroup{}`{=latex}
 
-The main arguments are summarized below. The default specification uses no preliminary numerical scaling, total-variation dissimilarities for categorical variables, and commensurability. When `method_num` is left unspecified, it resolves to `"none"` with `commensurable = TRUE`, and to `"std"` with `commensurable = FALSE`.
+```{=latex}
+\Needspace{17\baselineskip}
+```
 
 | Argument | Role | Default | Main options |
 |---|---|---|---|
 | `x` | Numerical, categorical, or mixed-type data | required | --- |
 | `method_num` | Numerical preprocessing | `"none"` | `"none"`, `"std"`, `"range"`, `"robust"`, `"pc_scores"` |
 | `method_cat` | Categorical dissimilarity | `"tvd"` | `"matching"`, `"tvd"`, and further association-aware, independence-based, and indicator-based methods |
-| `commensurable` | Equalize expected component contributions | `TRUE` | `TRUE`, `FALSE` |
+| `commensurable` | \textcolor{michelgreen}{Equalise mean component contributions} | `TRUE` | `TRUE`, `FALSE` |
+| \textcolor{authorteal}{\texttt{comm\_eps}} | \textcolor{authorteal}{Lower bound for mean dissimilarities} | \textcolor{authorteal}{\texttt{NULL}} | \textcolor{authorteal}{Positive number for variable-wise weighting} |
 
-: Main arguments of `mdist()` {#tbl-args tbl-colwidths="[18,22,10,50]"}
+: Main arguments of `mdist()` {#tbl-args tbl-colwidths="[19,22,10,49]"}
 
-The complete set of categorical dissimilarity options can be inspected with `dist_methods_tbl_cat()`. Method-specific arguments control additional aspects of the distance construction, such as the number of principal components retained when `method_num = "pc_scores"`; full details are provided in the package reference documentation.
+`\begingroup\color{michelgreen}\hypersetup{citecolor=michelgreen,linkcolor=michelgreen}`{=latex}Besides simple matching, the independent options for `method_cat` include
+the Eskin, Goodall 3 and Goodall 4 measures [see @boriah2008similarity].
+The function `dist_methods_tbl_cat()` lists all available settings for
+`method_cat` and identifies those that can use a response variable.`\endgroup{}`{=latex} Method-specific arguments control additional aspects of the distance construction, such as the number of principal components retained when `method_num = "pc_scores"`; full details are provided in the package reference documentation.
 
-To illustrate the interface, consider the default distance specification. We exclude the response variable `species`, stored in the first column, from the predictors.^[The equivalent name-based selection is `penguin_train |> dplyr::select(-species)`.] The component settings can be supplied explicitly:
+`\begingroup\color{michelgreen}`{=latex}Consider the default distance specification.`\endgroup{}`{=latex} We exclude the response variable `species`, stored in the first column, from the predictors.^[The equivalent name-based selection is `penguin_train |> dplyr::select(-species)`.] The component settings can be supplied explicitly:
 
 ```{r}
 #| label: build-default-from-components
-
+library("manydist")
 d_default <- mdist(
   penguin_train[, -1],
   method_num = "none", method_cat = "tvd", commensurable = TRUE
@@ -625,7 +605,14 @@ Since these are the default settings, the same distance can be obtained simply a
 d_default <- mdist(penguin_train[, -1])
 ```
 
-When `commensurable = TRUE`, any variable-wise affine rescaling of the numerical variables cancels when each contribution is divided by its empirical mean distance. Consequently, choices such as `"none"`, `"std"`, `"range"`, and `"robust"` produce the same training distances under commensurability, making preliminary scaling unnecessary. Range scaling can differ for new observations outside the training range, since these are clipped to the training limits. Multivariate transformations such as `"pc_scores"` are different because they change the coordinate system rather than rescaling each variable separately.
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}Recall that, when `commensurable = TRUE` \textcolor{authorteal}{and \texttt{comm\_eps = NULL}}, the numerical scaling options
+`"none"`, `"std"`, `"range"` and `"robust"` yield identical distances on the
+training data (@sec-commensurability).`\endgroup{}`{=latex}
+
+```{=latex}
+\Needspace{16\baselineskip}
+```
+
 The `mdist()` call returns an `MDist` object containing the computed dissimilarities and information about their construction. Its print method provides an overview:
 
 ```{r}
@@ -634,7 +621,7 @@ The `mdist()` call returns an `MDist` object containing the computed dissimilari
 print(d_default)
 ```
 
-Here, `custom` indicates that component settings, whether supplied explicitly or left at their defaults, were used rather than a named preset. The output reports the number of observations and numerical and categorical variables, together with the selected preprocessing, categorical dissimilarity, and commensurability setting. The dissimilarities themselves are stored in `d_default$distance`, which is a `dist`-compatible object for this training-to-training calculation. The full square matrix can be obtained with `as.matrix(d_default$distance)`.
+Here, `custom` indicates that component settings, whether supplied explicitly or left at their defaults, were used rather than a named preset. The output reports the number of observations and numerical and categorical variables, together with the selected preprocessing, categorical dissimilarity, and commensurability setting. `\begingroup\color{michelgreen}`{=latex}The dissimilarities are stored in `d_default$distance`, a `dist`-compatible object.`\endgroup{}`{=latex} The full square matrix can be obtained with `as.matrix(d_default$distance)`.
 
 ```{=latex}
 \Needspace{25\baselineskip}
@@ -652,7 +639,7 @@ set.seed(2026)
 
 ```{=latex}
 \begingroup
-\fvset{fontsize=\scriptsize,samepage=true}
+\fvset{samepage=true}
 ```
 
 ```{r}
@@ -676,7 +663,9 @@ rm(paper_summary_rng_state)
 For this `dist`-compatible result, the descriptive statistics use all distinct observation pairs. The diagonal and symmetry checks use a small preview block, and the triangle-inequality check samples triples within that block. These are quick diagnostics rather than an exhaustive verification of metric properties.
 
 Other distance specifications can be constructed by changing the numerical preprocessing, categorical dissimilarity, and commensurability settings.
-For example, range scaling for the numerical variables and matching dissimilarities for the categorical variables, without commensurability, give an unnormalized Gower construction:
+`\begingroup\color{michelgreen}`{=latex}For example, range scaling for numerical variables and matching dissimilarities
+for categorical variables, without commensurability, yield the non-averaged
+Gower distance:`\endgroup{}`{=latex}
 
 ```{r}
 #| label: build-gower-sum-from-components
@@ -687,7 +676,11 @@ d_gower_sum <- mdist(
 )
 ```
 
-This call sums the variable-wise contributions, whereas conventional implementations such as `cluster::daisy()` and `gower::gower_dist()` average them. For these complete, equally weighted data, dividing `d_gower_sum$distance` by the number of predictors gives the conventional Gower scale. The `gower` preset introduced below performs this averaging directly.
+`\begingroup\color{michelgreen}`{=latex}Standard implementations of Gower's distance, such as
+\pkg{cluster}\texttt{::daisy()} and \pkg{gower}\texttt{::gower\_dist()},
+average the variable-wise contributions. Hence, dividing `d_gower_sum$distance`
+by the number of predictors gives the same results for these data. The
+`gower` preset introduced below also yields the averaged distance.`\endgroup{}`{=latex}
 
 <!-- ```{r} -->
 <!-- #| label: verify-scaling-vacuity -->
@@ -710,14 +703,23 @@ This call sums the variable-wise contributions, whereas conventional implementat
 \Needspace{10\baselineskip}
 ```
 
-### Distance presets 
-In addition to constructing a mixed distance by specifying all components (method_cat, method_num and commensurable), several mixed distance variants are available in mdist as presets. This includes variants from practice or recent literature that are not additive, and hence cannot be obtained by specifying the individual components. @tbl-presets provides the complete list. 
-The `gower` preset implements the averaged Gower distance, as in \pkg{cluster::daisy()} and \pkg{gower::gower\_dist()}.
+### Distance presets
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}Several mixed-variable distances are available in `mdist()` as presets.
+These include non-additive distances that cannot be constructed by specifying
+`method_num`, `method_cat` and `commensurable` individually.
+@tbl-presets provides the complete list.`\endgroup{}`{=latex}
+
+```{=latex}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+```
 
 | Preset | Numerical preprocessing | Categorical dissimilarity | Additive | Unbiased | Response-aware |
 |:---|:---|:---|:--:|:--:|:--:|
 | `gower` | range scaling to unit interval | simple matching | yes | no | no |
-| `euclidean` | standard-deviation scaling | sd scaling after indicator (one-hot) encoding | no | no | no |
+| `euclidean` | standard-deviation scaling | \textcolor{authorteal}{standard-deviation scaling} after indicator (one-hot) encoding | no | no | no |
 | `hl` | standard-deviation scaling | Hennig--Liao indicator scaling | no | no | no |
 | `mod_gower` | modified Gower [@liu2024] | -- | yes | no | no |
 | `gudmm` | Generalized Unified Distance Metric [@mousavi2023] | -- | no | no | no |
@@ -729,7 +731,12 @@ The `gower` preset implements the averaged Gower distance, as in \pkg{cluster::d
 
 : Distances implemented via presets. Additive distances satisfy multivariate additivity and unbiased distances additionally enforce commensurability. For `u_dep_bw`, "blockwise" refers to the numerical block rather than individual PC contributions. Response-awareness affects the categorical dissimilarity only and applies when a response variable and an association-aware categorical variant are supplied. {#tbl-presets tbl-colwidths="[12,28,26,10,10,14]"}
 
-The `u_dep_bw` preset implements the groupwise commensurability option for the numerical variables. It whitens the retained principal-component scores and scales their complete Manhattan distance so that its mean over distinct training pairs equals the number of original numerical variables. The categorical total-variation contributions remain individually commensurated. The same construction is available without a preset by combining `method_num = "pc_scores"`, `method_cat = "tvd"`, `commensurable = TRUE`, and `block_comm = TRUE`; the default `block_comm = FALSE` retains componentwise commensurability.
+```{=latex}
+\endgroup
+\Needspace{4\baselineskip}
+```
+
+`\begingroup\color{authorteal}\hypersetup{citecolor=authorteal,linkcolor=authorteal}`{=latex}The `u_dep_bw` preset applies the shared weighting principle discussed by @van2024unbiased, using a single weight for the numerical block.`\endgroup{}`{=latex} It whitens the retained principal-component scores and scales their complete Manhattan distance so that its mean over distinct training pairs equals the number of original numerical variables. The categorical total-variation contributions remain individually commensurated. The same construction is available without a preset by combining `method_num = "pc_scores"`, `method_cat = "tvd"`, `commensurable = TRUE`, and `block_comm = TRUE`; the default `block_comm = FALSE` retains componentwise commensurability.
 
 ```{=latex}
 \Needspace{16\baselineskip}
@@ -749,19 +756,19 @@ unscaled numerical differences, total-variation dissimilarities for the categori
 ### Supervised distances
 
 In supervised settings, when a categorical response, or label, is available, `mdist()` can compute
-response-aware distances  through the definition of the `response` argument, provided that `method_cat` is an association-aware measure. For example, using `species` as the response in the Palmer penguins data,
+response-aware \textcolor{authorteal}{distances through} the definition of the `response` argument, provided that `method_cat` is an association-aware measure. For example, using `species` as the response in the Palmer penguins data,
 
 
 ```{r}
 #| label: build-response-aware-distance
 
-d_response <- mdist(penguin_train,response = species,method_num = "robust", 
-                    method_cat = "tvd", commensurable = FALSE)
+d_response <- mdist(penguin_train, response = species,
+  method_num = "robust", method_cat = "tvd", commensurable = FALSE)
 ```
 
 constructs a distance in which differences between categories of the categorical predictors can depend on their conditional distributions over `species`. Note that the response is not used in the computation for the numerical part of the distance.
 
-The `mdist()` function can also be used to calculate distances of new observations to the training data. This can be useful in distance-based classification methods like kNN or simply for assigning new data according to existing clusters. The `new_data` argument computes rectangular dissimilarities between the new observations and the training observations using the categorical dissimilarities and numerical scaling quantities estimated from the training data.
+The `mdist()` function can also be used to calculate distances of new observations to the training data. `\begingroup\color{michelgreen}`{=latex}This is useful for distance-based classification methods such as \textcolor{authorteal}{$k$-nearest neighbours (kNN)} and for assigning new observations to existing clusters.`\endgroup{}`{=latex} The `new_data` argument computes dissimilarities between the new observations and the training observations using the categorical dissimilarities and numerical scaling quantities estimated from the training data.
 
 ```{r}
 #| label: apply-response-distance-new-data
@@ -775,57 +782,49 @@ d_response_new <- mdist(
 )
 ```
 
-Note that `species` is not supplied for `penguin_test`: the response information entering the distance construction is estimated from the training data only. The category dissimilarities and robust numerical preprocessing are fitted using `penguin_train` and subsequently applied unchanged to `penguin_test`. No commensurability weights are estimated in this example because `commensurable = FALSE`. This fit-and-apply distinction is particularly important in predictive settings, where estimating the distance construction using the evaluation observations would introduce data leakage.
+Note that `species` is not supplied for `penguin_test`: the response information entering the distance construction is estimated from the training data only. The category dissimilarities and robust numerical preprocessing are fitted using `penguin_train` and subsequently applied unchanged to `penguin_test`. `\begingroup\color{michelgreen}`{=latex}Although commensurability is not imposed in this example, when `commensurable = TRUE` the weights are also estimated exclusively from the training data.`\endgroup{}`{=latex} This fit-and-apply distinction is particularly important in predictive settings, where estimating the distance construction using the evaluation observations would introduce data leakage.
+
+`\begingroup\color{authorteal}`{=latex}With `method_num = "range"`, `mdist()` clips values in the test or validation set
+to the range observed for each numerical variable in the training set.`\endgroup{}`{=latex} `\begingroup\color{michelgreen}`{=latex}Distances to new observations can therefore
+differ from those obtained without scaling, even when `commensurable = TRUE`.`\endgroup{}`{=latex}
 
 ## Distance diagnostics and benchmarking {#sec-diagnostics}
 
-With many plausible distance specifications available for mixed data, it is important to examine how dissimilarities depend on individual variables  and how differences propagate to downstream analyses. The \pkg{manydist} package provides diagnostics at two levels. The first
-considers direct variable specific effects on the dissimilarity matrices whereas the second considers the consequences for the distance-based downstream procedures classical MDS and clustering.
+`\begingroup\color{authorteal}\hypersetup{citecolor=authorteal,linkcolor=authorteal}`{=latex}As shown by @van2024unbiased, variables with equal mean contributions to a distance need not have the same influence on subsequent analyses. The diagnostics provided by \pkg{manydist} allow users to assess this influence and compare alternative distance specifications.`\endgroup{}`{=latex}
 
 
-### Leave-one-variable-out diagnostics
+### Leave-one-variable-out diagnostics {#sec-lovo}
 
 \textcolor{blue}{Leave-one-variable-out (LOVO) diagnostics} for individual distance specifications are available through the `lovo_mdist()` function. This function first computes the distance using all variables and then removes each variable in turn, recomputes the distance, and quantifies the resulting change. The function can be called using the same inputs as `mdist()`. 
 
-Additional diagnostics corresponding to subsequent analysis can be obtained by specifying the corresponding analysis and involved parameters (e.g., dimensionality of the MDS solution,  the clustering algorithm and the number of clusters).
-
-To illustrate this functionality,  consider the penguins data set and the gower distance. Leave-one-variable-out results can be obtained using:
+To illustrate this functionality, consider the penguins data set and \textcolor{authorteal}{Gower distance}. Leave-one-variable-out results can be obtained using:
 
 ```{r}
 #| label: diagnose-gower-distance
 
 lovo_gower <- lovo_mdist(
-  penguin_train |> dplyr::select(-species),
+  penguin_train[ , -1],
   preset = "gower"
 )
 ```
 
-Direct distance diagnostics are:
+`\begingroup\color{michelgreen}`{=latex}The `lovo_mdist()` function yields the following direct distance diagnostics:`\endgroup{}`{=latex}
 
-- `mad_importance`:  mean absolute difference between the full dissimilarity matrix and the matrix obtained after leaving out a variable.
-- `relative_distance`: normalized version of `mad_importance`, allowing the relative LOVO contributions of the variables to be compared on a common scale.
+- `mad_importance`: mean absolute difference between the full dissimilarity matrix and the matrix obtained after leaving out a variable.
+- `\begingroup\color{michelgreen}`{=latex}`relative_distance`: normalised version of `mad_importance`, defined as
 
-$$
-\mathrm{relative\_distance}_j =
-\frac{\mathrm{mad\_importance}_j}
-{\sum_{r=1}^{Q}\mathrm{mad\_importance}_r}.
-$$
-Thus, the values sum to one across variables and can be interpreted as relative LOVO contributions of each variable to the change in the overall distance.
+  $$
+  \mathrm{relative\_distance}_j =
+  \frac{\mathrm{mad\_importance}_j}
+  {\sum_{r=1}^{Q}\mathrm{mad\_importance}_r}.
+  $$
 
-The downstream analysis-based diagnostics  quantify what the change in distance does to a particular subsequent analysis:
+  Thus, the values sum to one across variables and can be interpreted as relative
+  LOVO contributions of each variable to the change in the overall distance.`\endgroup{}`{=latex}
 
-- `mds_congruence` (equivalently, `cc_importance`) and `ac_importance` compare classical MDS representations of the full and reduced distances.
-- When clustering is requested, `pam_importance`, `hclust_importance`, or `spectral_importance` measure the change in the corresponding clustering partition as one minus the adjusted Rand index (ARI).
-
-The computed diagnostics measures are stored in the `results` tibble returned by `lovo_mdist()`
-
-```{r}
-#| label: inspect-gower-distance-diagnostics
-
-lovo_gower$results 
-```
-
-\textcolor{blue}{A visual summary of the leave-one-variable-out results} on the dissimilarities can be obtained using the `autoplot` function from `ggplot2` and the measure (i.e., either "mad_importance", or, the default, "relative_distance"):
+`\begingroup\color{michelgreen}`{=latex}These results can be visualised using \pkg{ggplot2}\texttt{::autoplot()}.
+The `metric` argument selects either `"relative_distance"` (the default) or
+`"mad_importance"`.`\endgroup{}`{=latex}
 
 ```{r}
 #| label: fig-gower-lovo
@@ -833,23 +832,39 @@ lovo_gower$results
 #| fig-width: 6
 #| fig-height: 3.2
 
-ggplot2::autoplot(
-  lovo_gower,
-  metric = "relative_distance",
-  reorder = TRUE
-)
+ggplot2::autoplot(lovo_gower)
 ```
 
+The `results` field of `lovo_gower` contains the numerical LOVO diagnostics. 
 
-These MDS diagnostics should be distinguished direct distance diagnostics. A variable can change the original dissimilarity matrix substantially without producing a comparable change in a low-dimensional MDS representation, or conversely. The quantities do not provide competing estimates of the same effect: they describe different objects. MDS-based diagnostics are therefore most relevant when such a representation is itself of interest.
+```{r}
+#| label: inspect-gower-distance-diagnostics
 
-The impact of leaving a variable out on cluster analysis can be assessed by specifying the number of clusters and one or more of the following distance based clustering algorithms: hierarchical clustering (`hclust` with complete linkage), partitioning around medoids (`pam`) and spectral clustering (`spectral`, with some defaults?). The effect of leaving a variable out is assessed by calculating the adjusted rand index (ARI; reference) between the clusters obtained by using all variables to the solution obtained by leaving-one-variable out. The clustering importance is defined as 1-ARI so that higher values correspond to more impact on the solution. 
+lovo_gower$results 
+```
 
-For example,
+`\begingroup\color{michelgreen}`{=latex}In addition to measuring changes in the dissimilarities themselves,
+`lovo_mdist()` can assess their impact on subsequent analyses, such as
+classical MDS and clustering.`\endgroup{}`{=latex}
+
+- `mds_congruence` (equivalently, `cc_importance`) and `ac_importance` compare classical MDS representations of the full and reduced distances.
+- When clustering is requested, `pam_importance`, `hclust_importance`, or `spectral_importance` measure the change in the corresponding clustering partition as one minus the adjusted Rand index (ARI) [@HubertArabie1985].
+
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}MDS diagnostics and direct distance diagnostics do not provide competing estimates of the same effect: they describe different objects. A variable can substantially change the dissimilarity matrix while having little effect on a low-dimensional MDS configuration, or vice versa.`\endgroup{}`{=latex} MDS-based diagnostics are therefore most relevant when such a representation is itself of interest.
+`\begingroup\color{michelgreen}`{=latex}MDS diagnostics are requested by setting `mds = TRUE`. By default, two-dimensional configurations are compared; the number of dimensions can be changed through the `dims` argument.`\endgroup{}`{=latex}
+
+\begingroup
+\fvset{fontsize=\small,baselinestretch=0.90}
+\Needspace{3\baselineskip}
+
+The impact of leaving a variable out on cluster analysis can be assessed by specifying the number of clusters and one or more of the following \textcolor{authorteal}{distance-based} clustering algorithms: hierarchical clustering (`hclust` with \textcolor{authorteal}{average linkage}), partitioning around medoids (`pam`) and spectral clustering (`spectral`). By default, spectral clustering uses a Gaussian affinity with bandwidth equal to the median dissimilarity over distinct pairs (`spectral_sigma = NULL`) and 50 random starts for the final k-means step (`spectral_nstart = 50`). The bandwidth is determined separately for the full and each reduced distance matrix. `\begingroup\color{michelgreen}`{=latex}To assess how omitting a variable affects the clustering, we calculate the ARI between the partition obtained using all variables and the partition obtained without that variable. Clustering importance is defined as $1 - \mathrm{ARI}$, so larger values indicate a greater change in the partition.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}To illustrate these diagnostics, consider the following call:`\endgroup{}`{=latex}
 
 ```{r}
 lovo_gower <- lovo_mdist(
-  penguin_train |> dplyr::select(-species),
+  penguin_train[,-1],
   preset = "gower",
   mds = TRUE,
   cluster_methods = c("hclust", "pam", "spectral"),
@@ -858,7 +873,7 @@ lovo_gower <- lovo_mdist(
 ```
 
 
-The `results` field of `lovo_gower` contains the numerical LOVO diagnostics. Visualizations can be obtained with `autoplot()` by specifying the desired metric. @fig-gower-lovo-downstream compares the effects on the MDS configuration and the hierarchical clustering partition:
+\textcolor{authorteal}{Visualisations} can be obtained with \pkg{ggplot2}\texttt{::autoplot()} by specifying the desired metric. `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}For example, @fig-gower-lovo-downstream compares the effects of omitting each variable on the MDS configuration and the hierarchical clustering partition:`\endgroup{}`{=latex}
 
 ```{r}
 #| label: plot-gower-lovo-downstream
@@ -913,17 +928,19 @@ b <- b + lovo_plot_style
 
 ```{r}
 #| label: fig-gower-lovo-downstream
-#| fig-cap: "Downstream leave-one-variable-out diagnostics under Gower distance for the penguin training data. (a) Alienation coefficient comparing the two-dimensional classical MDS configurations before and after omitting each variable. (b) One minus the adjusted Rand index (ARI) comparing the full and reduced complete-linkage hierarchical clustering partitions, each with three clusters."
+#| fig-cap: "Downstream leave-one-variable-out diagnostics under Gower distance for the penguin training data. (a) Alienation coefficient comparing the two-dimensional classical MDS configurations before and after omitting each variable. (b) One minus the adjusted Rand index (ARI) comparing the full and reduced `\\textcolor{authorteal}{average-linkage}`{=latex} hierarchical clustering partitions, each with three clusters."
 #| fig-width: 6.5
-#| fig-height: 3.2
+#| fig-height: 2.45
 
 patchwork::wrap_plots(a, b, nrow = 1)
 
 ```
 
-#### Compare LOVO diagnostics across distance specifications
+\endgroup
 
-To compare variable-specific effects across alternative distance specifications, the \pkg{manydist} package provides the compare_lovo_mdist() function. The function takes a list of distance specifications and, when relevant, downstream analysis settings. For example,
+#### LOVO diagnostics across specifications
+
+To compare variable-specific effects across alternative distance specifications, the \pkg{manydist} package provides the \textcolor{authorteal}{\texttt{compare\_lovo\_mdist()}} function. The function takes a list of distance specifications and, when relevant, downstream analysis settings. `\begingroup\color{michelgreen}`{=latex}List names serve as display labels.`\endgroup{}`{=latex} For example,
 
 \Needspace{14\baselineskip}
 
@@ -940,7 +957,7 @@ variants <- list(
 )
 
 lovo_comparison <- compare_lovo_mdist(
-  penguin_train |> dplyr::select(-species),
+  penguin_train[ , -1],
   methods = variants,
   cluster_methods = "pam",
   cluster_k = 3
@@ -966,47 +983,50 @@ ggplot2::autoplot(lovo_comparison)
 
 ggplot2::autoplot(
   lovo_comparison,
-  metric = "pam_importance",
-  reorder = TRUE
+  metric = "pam_importance"
 )
 ```
 
-@fig-compare-lovo-distance compares the relative LOVO contributions across distance specifications, whereas @fig-compare-lovo-pam shows the corresponding PAM-based importance. In both cases, each full-versus-reduced comparison is made within the same distance specification; the species labels are not used. Other diagnostics introduced above can be displayed by changing the `metric` argument.
+@fig-compare-lovo-distance compares the relative LOVO contributions across distance specifications, whereas @fig-compare-lovo-pam shows the corresponding PAM-based importance. `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}In both cases, the full and reduced distances are compared within each specification, without using the `species` labels.`\endgroup{}`{=latex} Other diagnostics introduced above can be displayed by changing the `metric` argument.
 
-Note that, for association-based specifications, leaving out a variable can change not only the available information but also the construction of the remaining contributions. Under `u_dep`, for example, removing either categorical variable leaves only one categorical variable. Because the association-based categorical construction requires at least two categorical variables, the reduced specification falls back to matching. LOVO results in such cases should therefore be interpreted with this change in construction in mind.
+By default, \pkg{ggplot2}\texttt{::autoplot()} uses `reorder = FALSE`, retaining the input variable order within the categorical and numerical groups. Both figures use this default ordering. With `reorder = TRUE`, variables are ranked within each group according to the selected diagnostic; for comparisons across distance specifications, this ranking uses the mean diagnostic value across specifications. Reordering changes only the display, not the diagnostic values.
 
-### Comparing candidate distance specifications
+`\begingroup\color{reviewcoral}\hypersetup{citecolor=reviewcoral,linkcolor=reviewcoral}`{=latex}None of the four specifications plotted in @fig-compare-lovo-distance and @fig-compare-lovo-pam uses TVD. `\begingroup\color{authorteal}`{=latex}For association-aware specifications, omitting a categorical variable changes the information available to estimate the remaining dissimilarities.`\endgroup{}`{=latex}`\endgroup{}`{=latex} `\begingroup\color{michelgreen}`{=latex}For example, with `u_mix` and no response, omitting either `island` or `sex` leaves just one categorical predictor. Since no other categorical variable is available to estimate the TVD-based dissimilarities, `mdist()` issues a warning that TVD becomes, in fact, simple matching.`\endgroup{}`{=latex}
 
-\textcolor{blue}{The leave-one-variable-out function} can be used to inspect and compare how individual variables impact distances, and possibly subsequent distant-based analyses. One may, however, also be interested in a comparison of the overall distances resulting from different distance specification. Or, how such differences lead to differences in downstream analysis. For this purpose, the function `benchmark_mdist()` can be used.
+`\begingroup\color{michelgreen}`{=latex}Comparing LOVO profiles shows how the choice of distance affects the influence of individual variables and variable types.`\endgroup{}`{=latex} `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}For example, under Unbiased Gower, all six variables contribute equally to the distance on average (@fig-compare-lovo-distance), yet omitting `sex` affects the PAM partition substantially more than omitting any other variable (@fig-compare-lovo-pam).`\endgroup{}`{=latex}
 
-Candidate distance specifications are described by four fields: `preset`, `method_cat`, `method_num`, and `commensurable`. Named presets determine their settings internally; rows with `preset = "custom"` use the other three fields explicitly. By default, `all_dist_method_specs()` returns a table of custom combinations (`r nrow(all_dist_method_specs())` in the current version), filtered through its component arguments. For commensurable specifications, the grid retains only `"std"` and `"pc_scores"` numerical preprocessing to avoid redundant affine scalings. Supplying preset names returns only those presets; `preset = "all"` lists all named presets. Alternatively, the specifications table can be constructed manually. Because `benchmark_mdist()` compares every pair of successful candidates, large candidate sets produce many pairwise comparisons.
+### Comparing candidate distance specifications {#sec-benchmark}
 
-If we want to compare the Gower, unbiased, and unbiased preset variants we can do:
+\textcolor{blue}{The leave-one-variable-out function} examines the influence of individual variables within each distance specification. `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}The `benchmark_mdist()` function can be used to compare the complete dissimilarity matrices obtained under different specifications and, if requested, the resulting MDS configurations or cluster partitions.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}The `specs` argument of `benchmark_mdist()` takes a data frame or tibble with one row per candidate and four required columns: `preset`, `method_cat`, `method_num` and `commensurable`. For named presets, the last three columns are set to `NA` because the preset determines these settings. Rows with `preset = "custom"` require explicit component settings. An optional `label` column supplies display names for tables and plots.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}The specification table can be constructed directly^[For example, `tibble::tibble(preset = "custom", method_cat = "matching", method_num = "none", commensurable = TRUE, label = "Unbiased matching")` defines one candidate without using the helper.] or obtained using `all_dist_method_specs()`. When a list of distance specifications is supplied through the `methods` argument, the function creates one row per list entry and uses the supplied names as display labels. The same list can therefore be used with `compare_lovo_mdist()`.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}The list contains two custom specifications, only one of which has a user-supplied label, and the `gower` preset.`\endgroup{}`{=latex}
 
 ```{r}
 #| label: benchmark-candidate-distances
 
-candidate_specs <- all_dist_method_specs(
-  preset = c("gower", "u_indep", "u_dep")
+benchmark_variants <- list(
+  `My distance` = list(
+    method_cat = "eskin", method_num = "none", commensurable = TRUE
+  ),
+  list(
+    method_cat = "matching", method_num = "robust", commensurable = FALSE
+  ),
+  list(preset = "gower")
 )
 
-set.seed(2026)
-
-distance_benchmark <- benchmark_mdist(
-  x = penguin_train |> dplyr::select(-species),
-  specs = candidate_specs,
-  cluster_k = 3,
-  cluster_methods = "pam"
-)
+candidate_specs <- all_dist_method_specs(methods = benchmark_variants)
+candidate_specs
 ```
 
-The `summary()` method displays one upper-triangular table per benchmark measure, with distance specifications labelling both axes and the diagonal omitted. By default, all available measures are shown; the `metric` argument selects one or more measures (for example, `metric = "relative_distance"` or `metric = "ari_pam"`). The complete tibble, with one row per pair of successful distance specifications, is returned invisibly for further analysis:
 
-```{r}
-pairwise_results <- summary(distance_benchmark)
-```
 
-For two candidate distances $d_a$ and $d_b$, `mad` is the mean absolute difference between their pairwise dissimilarities. \textcolor{blue}{When comparing distance specifications,} the overall scale of the distance values can differ considerably, a direct comparison of the absolute difference may therefore not be appropriate. Hence, `relative distance` is also provided, defined as: 
+The supplied name `My distance` is an arbitrary display label, and is retained unchanged. `\begingroup\color{michelgreen}`{=latex}The second custom specification is labelled `custom_1`. The preset uses its name, `gower`, as its display label.`\endgroup{}`{=latex} Generated labels are made unique without changing supplied names. These short labels are used consistently in summaries and plots; the complete distance settings remain in the specification table.
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}`\begingroup\color{authorteal}`{=latex}The mean absolute difference (`mad`) compares corresponding entries of two dissimilarity matrices. Unlike its LOVO counterpart, `relative_distance` is normalised by the average magnitude of the two distances:`\endgroup{}`{=latex}
 
 $$
 r(d_a,d_b)
@@ -1020,17 +1040,50 @@ r(d_a,d_b)
 }.
 $$ {#eq-benchmark-relative-distance}
 
-Thus, `mad` describes the absolute magnitude of the differences between the two dissimilarity matrices, whereas `relative_distance` expresses that difference relative to their overall magnitudes.
+This measure is dimensionless but remains sensitive to differences in scale: proportional distance matrices can give a nonzero value even when they preserve the same relative geometry.
 
-Similar to the leave-one-variable-out measures, we assess how different distance specifications lead to different (classical) mds configurations by calculating the the congruence coefficient and its corresponding alienation coefficient.
+As in @sec-lovo, `mds = TRUE` requests congruence and alienation for MDS configurations of dimension `dims` (default 2). Setting `cluster_k` compares partitions obtained with the same clustering algorithm under different distance specifications. For PAM, `ari_pam` reports the adjusted Rand index itself, whereas `pam_importance` in LOVO reports $1-\mathrm{ARI}$. A higher `ari_pam` indicates greater agreement, not a better partition.`\endgroup{}`{=latex}
 
-Clustering comparisons are optional and require specification of the clustering algorithn(s) and the number of clusters. When `cluster_k` is specified, each requested clustering method is applied to every candidate distance, and partitions produced by the same clustering method are compared across pairs of distance specifications using ARI. An ARI of one indicates identical partitions, while lower values indicate increasingly different assignments. These values measure agreement between the resulting partitions; they do not provide any information about the quality of the cluster solutions.
+\Needspace{14\baselineskip}
 
-The pairwise results can be extracted with `summary()` as above or displayed using the `autoplot()` method. For example, @fig-benchmark-relative-distance shows the symmetric relative-distance comparison among the three candidate specifications.
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}We use `benchmark_mdist()` to compare the three distances in `candidate_specs` and the resulting MDS configurations and PAM partitions:`\endgroup{}`{=latex}
+
+```{r}
+#| label: run-candidate-benchmark
+
+set.seed(2026)
+
+distance_benchmark <- benchmark_mdist(
+  penguin_train[,-1],
+  specs = candidate_specs,
+  mds = TRUE,
+  cluster_k = 3,
+  cluster_methods = "pam"
+)
+```
+
+`\begingroup\color{michelgreen}`{=latex}Pairwise comparisons are computed for all successfully evaluated distance specifications.`\endgroup{}`{=latex}
+
+\Needspace{21\baselineskip}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}By default, `summary()` displays one upper-triangular table per available measure. The `metric` argument selects one or more measures; here we request only the PAM adjusted Rand indices. The method invisibly returns the complete tibble of pairwise diagnostics, including measures not displayed:`\endgroup{}`{=latex}
+
+\begingroup
+\fvset{samepage=true}
+
+```{r}
+pairwise_results <- summary(distance_benchmark, metric = "ari_pam")
+```
+
+\endgroup
+
+\Needspace{10\baselineskip}
+
+Pairwise results can also be displayed using \pkg{ggplot2}\texttt{::autoplot()}, specifying the diagnostic to display via the `metric` argument. For example, @fig-benchmark-relative-distance shows the symmetric relative-distance comparison among the three candidate specifications.
 
 ```{r}
 #| label: fig-benchmark-relative-distance
-#| fig-cap: "Pairwise symmetric relative distances among three candidate distance specifications. Smaller values indicate more similar dissimilarity matrices after accounting for their overall magnitude."
+#| fig-cap: "Pairwise symmetric relative distances among three candidate distance specifications. Smaller values indicate closer numerical agreement relative to the overall magnitudes of the dissimilarities; differences in scale between candidates still contribute to this measure."
 #| fig-width: 5.5
 #| fig-height: 4.2
 
@@ -1040,28 +1093,34 @@ ggplot2::autoplot(
 )
 ```
 
-The same display can be requested for raw MAD, MDS congruence or alienation, and, when clustering has been requested, ARI. Which comparisons are informative therefore depends on how the distance is intended to be used. The diagnostics describe different aspects of candidate distance specifications rather than providing, by themselves, a rule for selecting a preferred distance.
 
 
 ## Distance-based learning pipelines {#sec-pipelines}
 
 
-The \pkg{manydist} package integrates this fit-and-apply principle with \pkg{tidymodels}, allowing distance construction to become part of a learning workflow. We begin with a direct nearest-neighbour classifier on tabular data, show the equivalent calculation using precomputed distances, and then express it as a recipe and model workflow. We then illustrate clustering and classification pipelines using the same real-world dataset.
+`\begingroup\color{authorteal}`{=latex}The \pkg{manydist} package supports distance-based learning both directly and through its integration with \pkg{tidymodels}. We illustrate these interfaces through nearest-neighbour prediction, clustering and classification workflows.`\endgroup{}`{=latex}
 
-### From tabular data to a distance-based learning workflow
+\Needspace{24\baselineskip}
 
-We first predict penguin species using the training and test sets introduced in @sec-construction. For this direct example, we use \code{knn_dist()}, with five neighbours and Gower's distance, keeping \code{species} out of the distance calculation.
+### `\textcolor{authorteal}{`{=latex}Two interfaces for distance-based prediction`}`{=latex} {#from-data-input-to-a-distance-based-learning-workflow}
 
-The simplest interface supplies the tabular training data in \code{x} and the test data in \code{new_data}. The \code{response} argument selects the training outcome and excludes it from the predictors, including from the test data if present. The function calls \code{mdist()} internally; \code{dist_args} supplies its distance settings. Here, \code{preset = "gower"} uses numerical ranges estimated from the training observations and applies the same preprocessing to the test observations.
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}We predict penguin `species` using the training and test sets introduced in @sec-construction. The \pkg{manydist}\texttt{::knn\_dist()} function performs nearest-neighbour classification or regression using either a data table or a precomputed dissimilarity matrix.`\endgroup{}`{=latex}
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}For data input, supply the training observations in \code{x} and the test observations in \code{new_data}.`\endgroup{}`{=latex} The \code{response} argument selects the training outcome and excludes it from the predictors, including from the test data if present. `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}The function calls \code{mdist()} internally, passing the selected distance settings through \code{dist_args}.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}For distance input, supply \code{knn_dist()} with a precomputed test-to-training distance matrix. In this example, \code{mdist()} produces an $84 \times 249$ matrix, with one row per test penguin and one column per training penguin.`\endgroup{}`{=latex} For each row, \code{knn_dist()} predicts species using the training labels of the five nearest neighbours. Box \ref{box:direct-knn} compares the two interfaces using Gower distance.
 
 ```{=latex}
-\Needspace{24\baselineskip}
+\Needspace{28\baselineskip}
+\begin{paperbox}[label={box:direct-knn}, unbreakable,
+  sidebyside, sidebyside align=top, sidebyside gap=12pt]
+  {Direct kNN prediction: two equivalent interfaces}
+\textbf{Data input}\par\smallskip
 ```
 
 ```{r}
 #| label: predict-penguin-knn-tabular
 
-tabular_predictions <- knn_dist(
+data_preds <- knn_dist(
   x = penguin_train,
   response = "species",
   new_data = penguin_test,
@@ -1069,60 +1128,50 @@ tabular_predictions <- knn_dist(
   dist_args = list(preset = "gower"),
   type = "class"
 )
-
-knn_predictions <- tibble::tibble(
-  .pred_class = tabular_predictions
-)
-
-dplyr::bind_cols(penguin_test["species"], knn_predictions) |>
-  yardstick::accuracy(truth = species, estimate = .pred_class)
 ```
 
-Alternatively, the test-to-training distances can be computed externally with \code{mdist()} and passed directly to \code{knn_dist()}, together with the training outcomes. No training-to-training matrix needs to be supplied:
+```{=latex}
+\tcblower
+\textbf{Distance input}\par\smallskip
+```
 
 ```{r}
 #| label: compute-penguin-knn-distances
 
 d_knn_test <- mdist(
-  penguin_train |> dplyr::select(-species),
-  new_data = dplyr::select(penguin_test, -species),
+  penguin_train[,-1],
+  new_data = penguin_test[,-1],
   preset = "gower"
 )
-```
 
-The resulting matrix has `r nrow(penguin_test)` rows and `r nrow(penguin_train)` columns. Its columns correspond to training observations and must be in the same order as the training outcomes. The following call gives the same class predictions as the tabular interface:
-
-```{r}
-#| label: predict-penguin-knn-precomputed
-
-distance_predictions <- knn_dist(
+distance_preds <- knn_dist(
   x = d_knn_test$distance,
   y = penguin_train$species,
   k = 5,
   type = "class"
 )
-
-all.equal(tabular_predictions, distance_predictions)
 ```
 
 ```{=latex}
-\Needspace{8\baselineskip}
+\end{paperbox}
+\paperboxcaption{box:direct-knn}{Equivalent five-neighbour classification using data input (left) or distance input (right), with Gower test-to-training distances computed explicitly by \code{mdist()} in the latter.}
 ```
 
-For tabular input, this direct interface computes distances on each call rather than returning a fitted model. To combine fitted distance preprocessing and prediction in a reusable pipeline, we use the \pkg{parsnip} model specification \code{nearest_neighbor_dist()} with a \pkg{recipes} recipe: an object that specifies preprocessing operations to be estimated from fitting data and applied to new observations. The step \code{step_mdist()} replaces the original predictors with distances to the training observations. Its \code{output = "distance_to_training"} setting creates the representation consumed by \code{nearest_neighbor_dist()}.
+With data input, the direct interface computes distances on each call rather than returning a fitted model. The \pkg{parsnip} package [@parsnip], part of \pkg{tidymodels}, provides a common interface for specifying models independently of their computational engines.
+
+`\begingroup\color{authorteal}`{=latex}In \pkg{tidymodels}, a *recipe* specifies the preprocessing steps to apply to the data; when the workflow is fitted, any data-dependent quantities required by those steps are estimated from the training data.`\endgroup{}`{=latex} Here the recipe step \code{step_mdist()}, with \code{output = "distance_to_training"}, supplies distances to the training penguins in place of the original predictors. The \pkg{manydist} model specification \code{nearest_neighbor_dist()} tells the workflow how to use those distances: in this example, to classify each penguin using its five nearest neighbours.
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}Box \ref{box:penguin-workflow} presents the calculation as a reusable workflow.`\endgroup{}`{=latex} During fitting, \code{step_mdist()} estimates and stores the distance preprocessing and the training predictors. At prediction time, it uses them to construct the required test-to-training distances; test labels are not required.
 
 ```{=latex}
-\Needspace{30\baselineskip}
+\Needspace{34\baselineskip}
+\begin{paperbox}[label={box:penguin-workflow}]
+  {Penguin classification: a fitted workflow}
+\begin{pipelinephase}{Preprocess}
 ```
 
 ```{r}
 #| label: build-penguin-knn-workflow
-
-penguin_knn_spec <- nearest_neighbor_dist(
-  mode = "classification",
-  neighbors = 5
-) |>
-  parsnip::set_engine("manydist")
 
 penguin_recipe <- recipes::recipe(
   species ~ .,
@@ -1133,46 +1182,121 @@ penguin_recipe <- recipes::recipe(
     preset = "gower",
     output = "distance_to_training"
   )
+```
+
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Specify}
+```
+
+```{r}
+#| label: specify-penguin-knn-model
+
+penguin_knn_spec <- manydist::nearest_neighbor_dist(
+  mode = "classification",
+  neighbors = 5
+) |>
+  parsnip::set_engine("manydist")
+```
+
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Assemble}
+```
+
+```{r}
+#| label: assemble-penguin-knn-workflow
 
 penguin_workflow <- workflows::workflow() |>
   workflows::add_recipe(penguin_recipe) |>
   workflows::add_model(penguin_knn_spec)
+```
+
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Fit}
+```
+
+```{r}
+#| label: fit-penguin-knn-workflow
 
 penguin_workflow_fit <- workflows::fit(
   penguin_workflow,
   data = penguin_train
 )
+```
 
-workflow_predictions <- predict(
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Predict}
+```
+
+```{r}
+#| label: predict-penguin-knn-workflow
+
+workflow_preds <- stats::predict(
   penguin_workflow_fit,
   new_data = dplyr::select(penguin_test, -species)
 )
-
-all.equal(knn_predictions, workflow_predictions)
 ```
 
-The comparison returns \code{TRUE}: the workflow gives the same predictions as the direct calculation, while accepting the original predictors as input. During fitting, \code{step_mdist()} estimates and stores the distance preprocessing and the training predictors. At prediction time, it uses them to construct the required test-to-training distances; test labels are not required.
+```{=latex}
+\end{pipelinephase}
+\end{paperbox}
+\paperboxcaption{box:penguin-workflow}{A recipe estimates Gower preprocessing on the training data; the fitted workflow constructs test-to-training distances and predicts species with five neighbours.}
+```
 
-For supervised resampling, the complete workflow must be fitted separately within each resample. An initial split creates a *training set* and a *test set*, the latter reserved for final evaluation. Resampling operates within the training set: each resample contains an *analysis set* (the fold-specific training data) and an *assessment set* (the held-out fold). We use training and test for the initial split, and analysis and assessment for the resampling splits. The income-classification application below uses this workflow interface to compare distance specifications and tune the number of neighbours.
+\Needspace{8\baselineskip}
 
-### Country clustering
+`\begingroup\color{michelgreen}`{=latex}The three approaches yield identical class predictions:`\endgroup{}`{=latex}
 
-The packaged `wdi_2022` data provide a fixed snapshot of five numerical World Development Indicators and three World Bank classifications for 181 countries [@worldbank2022wdi]. We use these data to compare unsupervised country partitions and then to predict World Bank income group.
+```{r}
+#| label: compare-penguin-knn-workflow
+
+c(
+  all.equal(data_preds, distance_preds),
+  all.equal(data_preds, workflow_preds$.pred_class)
+)
+```
+
+`\begingroup\color{michelgreen}`{=latex}In a typical workflow, an initial split creates a *training set* and a *test set*, which is reserved for final evaluation. Resampling then takes place within the training set. For each cross-validation split, we fit the complete workflow on the *analysis set* (the training folds) and evaluate it on the *assessment set* (the held-out fold).`\endgroup{}`{=latex} `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}The following subsections illustrate clustering and classification workflows. The classification example compares distances and tunes the number of neighbours.`\endgroup{}`{=latex}
+
+### `\textcolor{michelgreen}{`{=latex}Cluster analysis workflow`}`{=latex} {#country-clustering}
+
+The packaged `wdi_2022` data provide a fixed snapshot of five numerical World Development Indicators \textcolor{authorteal}{(WDI)} and three World Bank classifications for 181 countries [@worldbank2022wdi]. `\begingroup\color{michelgreen}`{=latex}We use these data to compare the country partitions obtained with different distance specifications and clustering algorithms.`\endgroup{}`{=latex}
+
+`\begingroup\color{reviewcoral}\hypersetup{linkcolor=reviewcoral}`{=latex}We retain both `income` and `lending`, despite their administrative relationship, since the clustering example also illustrates the use of distance specifications that account for associations among categorical variables. In the classification example in Section~\ref{supervised-income-classification}, where `income` is the response, we exclude `lending` for this reason.`\endgroup{}`{=latex}
+
+The clustering workflows contain no response variable, so every candidate distance is constructed from the observed variables alone. `\begingroup\color{michelgreen}`{=latex}We fix the number of clusters at four to focus on how the choice of distance and clustering algorithm affects the partitions. This choice is illustrative; we do not tune the number of clusters.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}In Box \ref{box:country-clustering}, the first call to \pkg{purrr}\texttt{::map()} creates one recipe per distance preset. With `output = "pairwise"`, `step_mdist()` produces a square distance matrix when the recipe is prepared. The second call fits both algorithms for each recipe and computes the three statistics in @tbl-wdi-clustering-summary.`\endgroup{}`{=latex}
+
+```{=latex}
+\Needspace{8\baselineskip}
+\begin{paperbox}[label={box:country-clustering}]
+  {Country clustering: pairwise-distance workflows}
+\begin{pipelinephase}{Prepare}
+```
 
 ```{r}
 #| label: prepare-wdi-data
 
-data("wdi_2022", package = "manydist")
-
+utils::data("wdi_2022", package = "manydist")
 wdi_clustering <- wdi_2022 |>
   dplyr::select(-country)
+```
+
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{\textcolor{michelgreen}{Define}}
+```
+
+```{r}
+#| label: define-wdi-presets
 
 distance_presets <- c(
-  gower = "gower",
-  euclidean = "euclidean",
-  u_indep = "u_indep",
-  u_dep = "u_dep",
-  u_mix = "u_mix"
+  gower = "gower", euclidean = "euclidean",
+  u_indep = "u_indep", u_dep = "u_dep", u_mix = "u_mix"
 )
 ```
 
@@ -1189,9 +1313,10 @@ distance_labels <- c(
 )
 ```
 
-The clustering workflows contain no response variable, so every candidate distance is constructed from the observed variables alone. To focus on the effects of the distance and clustering method, the number of clusters is fixed at four throughout. This value is illustrative rather than an estimated optimum.
-
-One recipe is defined for each distance specification. Here `output = "pairwise"` instructs `step_mdist()` to provide the square distance matrix required by the clustering method.
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Preprocess}
+```
 
 ```{r}
 #| label: build-wdi-clustering-recipes
@@ -1207,72 +1332,45 @@ clustering_recipes <- purrr::map(
 )
 ```
 
-Each distance is combined with partitioning around medoids (PAM) and spectral clustering. Both methods use the same pairwise representation produced by the corresponding recipe. For example, the following calls fit both clustering methods using `u_mix`.
-
-```{r}
-#| label: fit-example-wdi-clustering
-set.seed(2026)
-
-wdi_pam_fit <- generics::fit(
-  pam_dist(num_clusters = 4),
-  recipe = clustering_recipes$u_mix,
-  data = wdi_clustering
-)
-
-wdi_spectral_fit <- generics::fit(
-  spectral_dist(num_clusters = 4, nstart = 50),
-  recipe = clustering_recipes$u_mix,
-  data = wdi_clustering
-)
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{\textcolor{michelgreen}{Cluster and compare}}
 ```
 
 ```{r}
 #| label: fit-wdi-clustering-grid
-#| echo: false
 
-fit_clustering_pipeline <- function(distance, method) {
-  model <- if (method == "PAM") {
-    pam_dist(num_clusters = 4)
-  } else {
-    spectral_dist(num_clusters = 4, nstart = 50)
-  }
-
-  fitted <- generics::fit(
-    model,
-    recipe = clustering_recipes[[distance]],
-    data = wdi_clustering
-  )
-
-  assignment <- predict(fitted)$.pred_cluster |>
-    as.integer()
-
-  silhouette <- cluster::silhouette(
-    assignment,
-    stats::as.dist(fitted$train_matrix)
-  )
-
-  tibble::tibble(
-    distance = distance,
-    method = method,
-    fit = list(fitted),
-    cluster = list(assignment),
-    average_silhouette = mean(silhouette[, "sil_width"])
-  )
+avg_sil <- function(fit) {
+  mean(cluster::silhouette(
+    fit$clusters, stats::as.dist(fit$train_matrix)
+  )[, "sil_width"])
 }
 
 set.seed(2026)
+clustering_summary <- purrr::map(clustering_recipes, function(rec) {
+  pam <- generics::fit(pam_dist(4),
+                       recipe = rec, data = wdi_clustering)
+  sp <- generics::fit(spectral_dist(4, nstart = 50),
+                      recipe = rec, data = wdi_clustering)
 
-clustering_results <- tidyr::expand_grid(
-  distance = names(distance_presets),
-  method = c("PAM", "Spectral")
-) |>
-  purrr::pmap_dfr(fit_clustering_pipeline) |>
-  dplyr::mutate(
-    distance_label = unname(distance_labels[distance])
+  tibble::tibble(
+    PAM = avg_sil(pam),
+    Spectral = avg_sil(sp),
+    ARI = aricode::ARI(pam$clusters, sp$clusters)
   )
+}) |>
+  purrr::list_rbind(names_to = "distance")
 ```
 
-Average silhouette width describes separation within each fitted distance--clustering combination. Because each silhouette is calculated using the distance that produced its partition, silhouette values are interpreted within a distance rather than as a criterion for ranking different distance metrics. The ARI in @tbl-wdi-clustering-summary instead compares the PAM and spectral assignments under the same distance. Thus, silhouette concerns separation within a fitted solution, whereas ARI concerns agreement between two partitions.
+```{=latex}
+\end{pipelinephase}
+\end{paperbox}
+\paperboxcaption{box:country-clustering}{\textcolor{michelgreen}{Comparing PAM and spectral clustering across five distance presets.}}
+```
+
+\Needspace{3\baselineskip}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}The two silhouette columns in @tbl-wdi-clustering-summary report average silhouette widths for PAM and spectral clustering. For a given distance specification, these values allow us to compare the separation achieved by the two clustering algorithms. Comparisons across distance specifications, however, require caution, since each distance defines the geometry against which cluster separation is evaluated. The ARIs in the final column measure agreement between the partitions obtained with the two clustering algorithms under the same distance specification.`\endgroup{}`{=latex}
 
 ```{=latex}
 \Needspace{11\baselineskip}
@@ -1283,63 +1381,56 @@ Average silhouette width describes separation within each fitted distance--clust
 #| tbl-cap: "Four-cluster WDI solutions under five distances and two clustering methods."
 #| echo: false
 
-clustering_summary <- clustering_results |>
-  dplyr::select(
-    distance,
-    distance_label,
-    method,
-    average_silhouette,
-    cluster
-  ) |>
-  tidyr::pivot_wider(
-    names_from = method,
-    values_from = c(average_silhouette, cluster),
-    names_sep = "_"
-  ) |>
-  dplyr::mutate(
-    method_ari = purrr::map2_dbl(
-      cluster_PAM,
-      cluster_Spectral,
-      aricode::ARI
-    )
-  ) |>
-  dplyr::arrange(match(distance, names(distance_presets)))
-
 knitr::kable(
   clustering_summary |>
     dplyr::transmute(
-      Distance = distance_label,
-      `PAM silhouette` = average_silhouette_PAM,
-      `Spectral silhouette` = average_silhouette_Spectral,
-      `PAM--spectral ARI` = method_ari
+      Distance = unname(distance_labels[distance]),
+      `PAM silhouette` = PAM,
+      `Spectral silhouette` = Spectral,
+      `PAM--spectral ARI` = ARI
     ),
   digits = 3
 )
 ```
 
-The cross-method ARI in @tbl-wdi-clustering-summary holds the distance fixed and compares the two clustering methods. The complementary comparison in @fig-wdi-clustering-ari instead holds the clustering method fixed and compares partitions obtained under different distances. Higher ARI values indicate more similar country assignments.
+`\begingroup\color{reviewcoral}\hypersetup{citecolor=reviewcoral,linkcolor=reviewcoral}`{=latex}Across the five distance specifications, the ARI between the partitions obtained with PAM and spectral clustering ranges from $0.647$ to $0.767$. To see why changing the distance might affect either partition, consider how the number of categories influences a variable's contribution. With simple matching and equally frequent categories, the mean dissimilarity rises from $0.5$ for two categories to $0.8$ for five. The WDI classifications have at most seven categories, compared with up to 25 in the empirical study by @van2024unbiased. This narrower range leaves less scope for this particular source of importance bias.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}For the complementary comparison in @fig-wdi-clustering-ari, we hold the clustering method fixed and vary the distance specification. We use `benchmark_mdist()` and \pkg{ggplot2}\texttt{::autoplot()} as in @sec-benchmark, keeping the presets in the order used in Box \ref{box:country-clustering}:`\endgroup{}`{=latex}
+
+```{r}
+#| label: specs-wdi-clustering-ari
+
+specs <- all_dist_method_specs(preset = distance_presets) |>
+  dplyr::arrange(match(preset, distance_presets))
+```
+
+```{r}
+#| label: label-wdi-clustering-ari
+#| include: false
+
+specs$label <- unname(distance_labels[specs$preset])
+```
 
 ```{r}
 #| label: benchmark-wdi-clustering-ari
-#| echo: false
-
-wdi_benchmark_specs <- all_dist_method_specs(
-  preset = unname(distance_presets)
-) |>
-  dplyr::mutate(
-    label = unname(distance_labels[preset])
-  ) |>
-  dplyr::arrange(match(preset, unname(distance_presets)))
 
 set.seed(2026)
 
-wdi_distance_benchmark <- benchmark_mdist(
-  x = wdi_clustering,
-  specs = wdi_benchmark_specs,
+bench <- benchmark_mdist(
+  wdi_clustering,
+  specs = specs,
   cluster_k = 4,
   cluster_methods = c("pam", "spectral"),
   spectral_nstart = 50
 )
+```
+
+```{r}
+#| label: show-wdi-clustering-ari
+#| eval: false
+#| purl: false
+
+ggplot2::autoplot(bench, metric = "ari")
 ```
 
 ```{r}
@@ -1350,11 +1441,7 @@ wdi_distance_benchmark <- benchmark_mdist(
 #| fig-pos: "H"
 #| echo: false
 
-ggplot2::autoplot(
-  wdi_distance_benchmark,
-  metric = "ari",
-  digits = 2
-) +
+ggplot2::autoplot(bench, metric = "ari") +
   ggplot2::labs(fill = "ARI") +
   ggplot2::theme(
     strip.text = ggplot2::element_text(face = "bold")
@@ -1363,39 +1450,46 @@ ggplot2::autoplot(
 
 Together, these summaries show separately how the clustering assignments vary with the clustering method and with the distance specification. They are descriptive comparisons rather than a rule for choosing a universally preferred clustering solution.
 
-### Supervised income classification
+### `\textcolor{michelgreen}{`{=latex}kNN classification workflow`}`{=latex} {#supervised-income-classification}
 
-We now predict income group, comparing the five distance specifications under a common resampling design. The recipes use `output = "distance_to_training"` to provide the representation required by `nearest_neighbor_dist()`.
-Countries labelled \code{"Not classified"} are removed. Country is an identifier, and lending category is excluded because it is administratively related to income group. The two-country North America level is pooled with Latin America and the Caribbean to reduce the risk that a categorical level is absent from an analysis set.
+`\begingroup\color{michelgreen}`{=latex}In the WDI data, the response `income` identifies each country's World Bank income group. We exclude countries labelled `"Not classified"` and omit two predictors: `country`, an identifier, and `lending`, which is administratively related to income group. We combine North America (two countries) with Latin America and the Caribbean to reduce the risk that a region is absent from an analysis set. The resulting \textcolor{authorteal}{data set} contains 179 countries, with income-group sizes ranging from 21 to 63.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}`{=latex}We compare the five distance specifications and tune the number of neighbours under a common resampling design.`\endgroup{}`{=latex} The recipes use `output = "distance_to_training"` to provide the representation required by `nearest_neighbor_dist()`.
+
+A stratified initial split reserves \textcolor{authorteal}{approximately} 25% of the countries as the test set for final evaluation. The remaining training set supplies a common set of five stratified resamples for evaluating every distance and neighbourhood size. `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}Box \ref{box:income-preparation} shows how to prepare the data, create the resamples and define the distance presets and neighbourhood sizes.`\endgroup{}`{=latex}
+
+```{=latex}
+\Needspace{8\baselineskip}
+\begin{paperbox}[label={box:income-preparation}]
+  {Income classification: data and resampling}
+\begin{pipelinephase}{Prepare}
+```
 
 ```{r}
 #| label: prepare-wdi-classification
 
+utils::data("wdi_2022", package = "manydist")
 wdi_classification <- wdi_2022 |>
   dplyr::filter(income != "Not classified") |>
   dplyr::mutate(
     income = forcats::fct_drop(income),
     region = forcats::fct_collapse(
       region,
-      Americas = c(
-        "North America",
-        "Latin America & Caribbean"
-      )
+      Americas = c("North America", "Latin America & Caribbean")
     )
   ) |>
   dplyr::select(-country, -lending)
-
-wdi_classification |>
-  dplyr::count(income)
 ```
 
-A stratified initial split reserves 25% of the countries as the test set for final evaluation. The remaining training set supplies a common set of five stratified resamples for evaluating every distance and neighbourhood size.
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Split}
+```
 
 ```{r}
 #| label: split-wdi-classification
 
 set.seed(2026)
-
 wdi_split <- rsample::initial_split(
   wdi_classification,
   prop = 0.75,
@@ -1403,9 +1497,17 @@ wdi_split <- rsample::initial_split(
 )
 
 wdi_train <- rsample::training(wdi_split)
+```
+
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Resample}
+```
+
+```{r}
+#| label: resample-wdi-classification
 
 set.seed(2026)
-
 wdi_folds <- rsample::vfold_cv(
   wdi_train,
   v = 5,
@@ -1413,27 +1515,57 @@ wdi_folds <- rsample::vfold_cv(
 )
 ```
 
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{\textcolor{michelgreen}{Define}}
+```
+
 ```{r}
 #| label: prepare-neighbor-grid
+
+distance_presets <- c(
+  gower = "gower", euclidean = "euclidean",
+  u_indep = "u_indep", u_dep = "u_dep", u_mix = "u_mix"
+)
 
 neighbor_grid <- tibble::tibble(
   neighbors = c(1L, 3L, 5L, 7L, 9L, 15L)
 )
 ```
 
-Because these recipes include `income` as a response variable, response-aware specifications (`u_dep` and `u_mix`) use the income labels from the current analysis set when their categorical dissimilarities are fitted. Labels from the assessment sets and the final test set are not used in this preprocessing. The other three specifications remain response-independent.
+```{=latex}
+\end{pipelinephase}
+\end{paperbox}
+\paperboxcaption{box:income-preparation}{\textcolor{michelgreen}{Preparing the income data, creating resamples and defining five distance presets and six neighbourhood sizes.}}
+```
 
-One recipe is defined for each distance and paired with the same nearest-neighbour model. The number of neighbours is tuned over the grid defined above.
+```{r}
+#| label: prepare-income-labels
+#| echo: false
 
-The workflow set evaluates the distance specifications under the same resampling design, tuning the number of neighbours within each workflow. Balanced accuracy is the primary metric because the four income groups have different sizes. The box separates preprocessing, model specification, workflow assembly, and tuning.
+distance_labels <- c(
+  gower = "Gower",
+  euclidean = "Euclidean",
+  u_indep = "Unbiased independent",
+  u_dep = "Unbiased dependent",
+  u_mix = "Unbiased mixed"
+)
+```
 
 ```{=latex}
-\begin{tcolorbox}[breakable, colback=black!2, colframe=black!25,
-  boxrule=0.4pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
-  fontupper=\footnotesize, colbacktitle=black!8, coltitle=black,
-  before upper={\fvset{samepage=true}}, fonttitle=\small\bfseries,
-  title={Income classification: cross-validation},
-  title after break={Income classification: cross-validation (continued)}]
+\Needspace{6\baselineskip}
+```
+
+`\begingroup\color{michelgreen}`{=latex}The association-aware specifications `u_dep` and `u_mix` can incorporate a categorical response when estimating category dissimilarities. In this application, `step_mdist()` uses the income labels from the current analysis set for this purpose, making both specifications response-aware. Labels from the assessment sets and the final test set are not used in this preprocessing.`\endgroup{}`{=latex}
+
+One recipe is defined for each distance and paired with the same nearest-neighbour model. `\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen}`{=latex}We tune the number of neighbours over the six candidate values defined in Box \ref{box:income-preparation}.`\endgroup{}`{=latex}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}The four income groups differ in size, so we use balanced accuracy. By default, \mbox{\pkg{yardstick}\texttt{::bal\_accuracy()}} treats each class in turn as positive, averages sensitivity and specificity for that class, and then averages these scores equally across classes. Other classification metrics can be specified through \pkg{yardstick}\texttt{::metric\_set()}.`\endgroup{}`{=latex} Box \ref{box:income-tuning} separates preprocessing, model specification, workflow assembly, and tuning.
+
+```{=latex}
+\Needspace{8\baselineskip}
+\begin{paperbox}[label={box:income-tuning}, unbreakable]
+  {Income classification: cross-validation}
 \begin{pipelinephase}{Preprocess}
 ```
 
@@ -1509,10 +1641,22 @@ classification_results <- workflowsets::workflow_map(
 
 ```{=latex}
 \end{pipelinephase}
-\end{tcolorbox}
+\end{paperbox}
+\paperboxcaption{box:income-tuning}{Compare five distance specifications and tune the number of neighbours under the same five-fold resampling design, using balanced accuracy as the primary metric.}
 ```
 
-`rank_results()` identifies the best neighbourhood size within each distance workflow and then ranks those workflows using balanced accuracy.
+```{=latex}
+\Needspace{6\baselineskip}
+```
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}In Box \ref{box:income-inspection}, \pkg{workflowsets}\texttt{::rank\_results()} ranks the workflows by their best cross-validated balanced accuracy. We collect the results for all neighbourhood sizes and match each selected configuration to its number of neighbours using the workflow identifier (`wflow_id`) and configuration identifier (`.config`). This gives the five rows of @tbl-wdi-classification-ranking.`\endgroup{}`{=latex}
+
+```{=latex}
+\Needspace{8\baselineskip}
+\begin{paperbox}[label={box:income-inspection}, unbreakable]
+  {Income classification: inspecting tuning results}
+\begin{pipelinephase}{Rank}
+```
 
 ```{r}
 #| label: rank-wdi-classification-workflows
@@ -1524,7 +1668,10 @@ classification_ranking <- workflowsets::rank_results(
 )
 ```
 
-\textcolor{blue}{To examine the complete tuning profiles, we extract the resampling results for each workflow and collect the performance estimates for all evaluated values of the number of neighbours.}
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{Collect}
+```
 
 ```{r}
 #| label: collect-wdi-classification-metrics
@@ -1542,34 +1689,43 @@ classification_metrics <- purrr::map_dfr(
 )
 ```
 
+```{=latex}
+\end{pipelinephase}
+\begin{pipelinephase}{\textcolor{michelgreen}{Summarise}}
+```
+
 ```{r}
 #| label: summarize-wdi-classification-workflows
-#| echo: false
+
+configurations <- classification_metrics |>
+  dplyr::distinct(wflow_id, .config, neighbors)
 
 classification_summary <- classification_ranking |>
   dplyr::filter(.metric == "bal_accuracy") |>
-  dplyr::select(
-    wflow_id,
-    .config,
-    mean,
-    std_err,
-    rank
-  ) |>
-  dplyr::left_join(
-    classification_metrics |>
-      dplyr::filter(.metric == "bal_accuracy") |>
-      dplyr::select(
-        wflow_id,
-        .config,
-        neighbors
-      ),
-    by = c("wflow_id", ".config")
-  ) |>
+  dplyr::select(wflow_id, .config, mean, std_err, rank) |>
+  dplyr::left_join(configurations, by = c("wflow_id", ".config")) |>
+  dplyr::arrange(rank)
+```
+
+```{=latex}
+\end{pipelinephase}
+\end{paperbox}
+\paperboxcaption{box:income-inspection}{\textcolor{michelgreen}{Ranking the workflows and identifying the best neighbourhood size for each distance.}}
+```
+
+```{r}
+#| label: label-wdi-classification-workflows
+#| include: false
+
+classification_summary <- classification_summary |>
   dplyr::mutate(
     distance = sub("_knn$", "", wflow_id),
     distance_label = unname(distance_labels[distance])
-  ) |>
-  dplyr::arrange(rank)
+  )
+```
+
+```{=latex}
+\Needspace{10\baselineskip}
 ```
 
 ```{r}
@@ -1590,63 +1746,85 @@ knitr::kable(
 )
 ```
 
-The best configurations for `u_mix` and `u_indep` have very similar balanced accuracies relative to their standard errors. These results describe performance under the present resampling design; they do not establish a general advantage for a response-aware or response-independent distance.
+```{r}
+#| label: paired-wdi-balanced-accuracy
+#| include: false
 
-@fig-wdi-knn-tuning shows the complete tuning profiles rather than only the best configuration under each distance.
+paired_choices <- classification_summary |>
+  dplyr::filter(distance %in% c("u_mix", "gower")) |>
+  dplyr::select(distance, wflow_id, .config)
+paired_wdi <- purrr::pmap_dfr(paired_choices, function(distance, wflow_id, .config) {
+  workflowsets::extract_workflow_set_result(classification_results, wflow_id) |>
+    tune::collect_metrics(summarize = FALSE) |>
+    dplyr::filter(.metric == "bal_accuracy", .data$.config == .env$.config) |>
+    dplyr::transmute(id, distance = .env$distance, .estimate)
+}) |>
+  tidyr::pivot_wider(names_from = distance, values_from = .estimate) |>
+  dplyr::arrange(id) |>
+  dplyr::mutate(difference = u_mix - gower)
+stopifnot(nrow(paired_wdi) == nrow(wdi_folds), !anyNA(paired_wdi$difference))
+```
+
+`\begingroup\color{reviewcoral}\hypersetup{citecolor=reviewcoral,linkcolor=reviewcoral}`{=latex}At their selected neighbourhood sizes, the paired differences in balanced accuracy (`u_mix` minus Gower) on the five common folds were `r paste(sprintf("%+.3f", paired_wdi$difference), collapse = ", ")` (mean `r sprintf("%+.3f", mean(paired_wdi$difference))`). These are descriptive differences on the folds used for tuning, not an independent test of superiority.`\endgroup`{=latex}
+
+\Needspace{21\baselineskip}
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}Whereas @tbl-wdi-classification-ranking reports only the best configuration for each distance, @fig-wdi-knn-tuning shows all six neighbourhood sizes. We plot the mean balanced accuracy for each distance and neighbourhood size, with ribbons extending one standard error on either side.`\endgroup{}`{=latex}
+
+```{r}
+#| label: plot-wdi-knn-tuning
+
+profiles <- classification_metrics |>
+  dplyr::filter(.metric == "bal_accuracy") |>
+  dplyr::mutate(distance = sub("_knn$", "", wflow_id))
+
+tuning_plot <- ggplot2::ggplot(
+  profiles, ggplot2::aes(neighbors, mean, colour = distance)
+) +
+  ggplot2::geom_ribbon(
+    ggplot2::aes(ymin = mean - std_err, ymax = mean + std_err,
+                 fill = distance),
+    alpha = 0.09, colour = NA, show.legend = FALSE
+  ) +
+  ggplot2::geom_line(ggplot2::aes(linetype = distance), linewidth = 0.6) +
+  ggplot2::geom_point(size = 1.8)
+```
+
+```{r}
+#| label: show-wdi-knn-tuning
+#| eval: false
+#| purl: false
+
+tuning_plot
+```
 
 ```{r}
 #| label: fig-wdi-knn-tuning
-#| fig-cap: "Five-fold cross-validated balanced accuracy for WDI income classification. Each curve tunes the number of neighbours under a different distance specification, with ribbons giving plus or minus one standard error."
+#| fig-cap: "Five-fold cross-validated balanced accuracy for WDI income classification. Each curve represents a distance specification; ribbons show plus or minus one standard error."
 #| fig-width: 6.4
 #| fig-height: 3.7
 #| fig-pos: "H"
 #| echo: false
 
-classification_metrics |>
-  dplyr::filter(.metric == "bal_accuracy") |>
-  dplyr::mutate(
-    distance = sub("_knn$", "", wflow_id),
-    distance_label = unname(distance_labels[distance])
-  ) |>
-  ggplot2::ggplot(
-    ggplot2::aes(
-      x = neighbors,
-      y = mean,
-      color = distance_label
-    )
-  ) +
-  ggplot2::geom_ribbon(
-    ggplot2::aes(
-      ymin = mean - std_err,
-      ymax = mean + std_err,
-      fill = distance_label
-    ),
-    alpha = 0.09,
-    colour = NA,
-    show.legend = FALSE
-  ) +
-  ggplot2::geom_line(
-    ggplot2::aes(linetype = distance_label),
-    linewidth = 0.6
-  ) +
-  ggplot2::geom_point(size = 1.8) +
+tuning_plot +
   ggplot2::scale_x_continuous(
     breaks = neighbor_grid$neighbors
   ) +
   ggplot2::scale_color_brewer(
-    palette = "Dark2",
+    labels = distance_labels, palette = "Dark2",
     name = "Distance"
   ) +
   ggplot2::scale_fill_brewer(
-    palette = "Dark2"
+    labels = distance_labels, palette = "Dark2"
   ) +
   ggplot2::scale_linetype_manual(
+    labels = distance_labels,
     values = c(
-      "Euclidean" = "22",
-      "Gower" = "42",
-      "Unbiased dependent" = "solid",
-      "Unbiased independent" = "solid",
-      "Unbiased mixed" = "solid"
+      "euclidean" = "22",
+      "gower" = "42",
+      "u_dep" = "solid",
+      "u_indep" = "solid",
+      "u_mix" = "solid"
     ),
     name = "Distance"
   ) +
@@ -1662,17 +1840,19 @@ classification_metrics |>
   ggplot2::theme(legend.position = "top")
 ```
 
-Only after the distance specification and number of neighbours have been selected is the test set used. The `last_fit()` function from the \pkg{tune} package then refits the selected recipe and nearest-neighbour model on the complete training set and evaluates the resulting workflow on the test countries.
+```{r}
+#| label: identify-wdi-selection
+#| include: false
 
+selected_config <- dplyr::filter(classification_summary, rank == 1L)
+```
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}Cross-validation selected the `r selected_config$distance_label` distance with `r selected_config$neighbors` neighbours. In Box \ref{box:income-evaluation}, \pkg{tune}\texttt{::last\_fit()} refits the selected workflow on the full training set and evaluates it on the reserved test set.`\endgroup{}`{=latex}
 
 ```{=latex}
-\Needspace{6\baselineskip}
-\begin{tcolorbox}[breakable, colback=black!2, colframe=black!25,
-  boxrule=0.4pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
-  fontupper=\footnotesize, colbacktitle=black!8, coltitle=black,
-  before upper={\fvset{samepage=true}}, fonttitle=\small\bfseries,
-  title={Income classification: final evaluation},
-  title after break={Income classification: final evaluation (continued)}]
+\Needspace{40\baselineskip}
+\begin{paperbox}[label={box:income-evaluation}, unbreakable]
+  {Income classification: final evaluation}
 \begin{pipelinephase}{Select}
 ```
 
@@ -1734,37 +1914,12 @@ final_wdi_results <- tune::last_fit(
 )
 
 final_wdi_metrics <- tune::collect_metrics(final_wdi_results)
-
-final_wdi_metrics
 ```
 
 ```{=latex}
 \end{pipelinephase}
-\end{tcolorbox}
+\begin{pipelinephase}{Inspect}
 ```
-
-```{r}
-#| label: summarize-final-wdi-classification
-#| echo: false
-
-selected_distance_label <- classification_summary |>
-  dplyr::filter(wflow_id == selected_workflow_id) |>
-  dplyr::pull(distance_label)
-
-heldout_balanced_accuracy <- final_wdi_metrics |>
-  dplyr::filter(.metric == "bal_accuracy") |>
-  dplyr::pull(.estimate)
-
-heldout_accuracy <- final_wdi_metrics |>
-  dplyr::filter(.metric == "accuracy") |>
-  dplyr::pull(.estimate)
-```
-
-Cross-validation selected the `r selected_distance_label` distance with
-`r best_neighbors$neighbors` neighbours. On the test countries, the
-selected workflow attained balanced accuracy
-`r sprintf("%.3f", heldout_balanced_accuracy)` and ordinary accuracy
-`r sprintf("%.3f", heldout_accuracy)`. Balanced accuracy averages class-specific performance across the four groups, whereas ordinary accuracy is the overall proportion of correctly classified countries. Given the modest test-set class counts, these values complete the workflow illustration rather than establish a general performance ranking.
 
 ```{r}
 #| label: inspect-wdi-classification-predictions
@@ -1779,6 +1934,43 @@ wdi_confusion <- yardstick::conf_mat(
   estimate = .pred_class
 )
 ```
+
+```{=latex}
+\end{pipelinephase}
+\end{paperbox}
+\paperboxcaption{box:income-evaluation}{Select the cross-validated configuration, refit it on all training countries, and evaluate predictions on the reserved test set without further tuning.}
+```
+
+```{r}
+#| label: print-final-wdi-classification-metrics
+#| echo: false
+
+final_wdi_metrics
+```
+
+```{r}
+#| label: summarize-final-wdi-classification
+#| echo: false
+
+stopifnot(
+  identical(selected_config$wflow_id, selected_workflow_id),
+  selected_config$neighbors == best_neighbors$neighbors
+)
+
+heldout_balanced_accuracy <- final_wdi_metrics |>
+  dplyr::filter(.metric == "bal_accuracy") |>
+  dplyr::pull(.estimate)
+
+heldout_accuracy <- final_wdi_metrics |>
+  dplyr::filter(.metric == "accuracy") |>
+  dplyr::pull(.estimate)
+```
+
+```{=latex}
+\Needspace{8\baselineskip}
+```
+
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}On the test set, the selected workflow attained a balanced accuracy of `r sprintf("%.3f", heldout_balanced_accuracy)` and an ordinary accuracy of `r sprintf("%.3f", heldout_accuracy)`. @tbl-wdi-confusion shows the predictions by income group. With only 6 to 16 test countries per group, these results illustrate the evaluation procedure rather than establish a general ranking of distances.`\endgroup{}`{=latex}
 
 ```{=latex}
 \Needspace{10\baselineskip}
@@ -1817,48 +2009,23 @@ confusion_table <- wdi_confusion$table |>
 knitr::kable(confusion_table)
 ```
 
-Together, the WDI applications illustrate how the fitted-distance interface supports different learning tasks. In clustering, `step_mdist()` supplies a pairwise representation that can be combined with alternative clustering methods. In classification, it supplies new-to-training distances so that distance specification and neighbourhood size can be evaluated under a common resampling design, with all fitted preprocessing---including any response-aware categorical dissimilarities---restricted to the appropriate analysis sets.
-
-
 ## Conclusion {#sec-conclusion}
 
-\textcolor{blue} {The \pkg{manydist} package implements the general mixed-variable distance framework of} @van2024unbiased, \textcolor{blue}{providing a flexible way to construct distances by combining numerical and categorical contributions, with purely numerical and purely categorical settings arising as special cases. In addition, the package includes several established and recently proposed distance specifications that do not fall directly within this framework. Beyond distance construction, \pkg{manydist} provides leave-one-variable-out diagnostics for examining variable-specific contributions to the overall distance, together with tools for comparing such diagnostics across alternative distance specifications. It also provides interfaces to distance-based clustering and nearest-neighbour methods and integrates these procedures into resampling and tuning workflows.} Because the fitted `MDist` object retains the preprocessing and distance components estimated from the training data, the same construction can be applied to new observations without re-estimation. The `step_mdist()` interface fits these components within each resample, preventing held-out observations from influencing the learned distance.
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}The \pkg{manydist} package implements the mixed-variable distance framework of @van2024unbiased alongside other established distance measures. Its leave-one-variable-out diagnostics let users examine how much each variable contributes to a distance and how its omission affects an ordination or a clustering solution.`\endgroup{}`{=latex}
 
-Two applications illustrated the interface. The Palmer penguins data showed how
-scale and association shape the distance geometry, and how leave-one-variable-out
-diagnostics and pairwise comparisons of candidate distances make the choice of
-distance an explicit,
-inspectable part of an analysis rather than a fixed preprocessing decision. The
-World Development Indicators snapshot then placed the distance inside
-\pkg{tidymodels} pipelines: as a component compared through clustering agreement
-and separation, and as a tuned choice evaluated jointly with neighbourhood size
-under a common resampling design. In both settings the diagnostics indicate
-whether a substantive conclusion is robust to the choice of distance or depends
-on it. **The \pkg{tidymodels} integration eliminates the need to write and maintain manual loops by automating repetitive model-fitting and evaluation tasks within a consistent framework. This makes the code cleaner and easier to reproduce, while simplifying preprocessing, parameter tuning, resampling, and performance comparison across multiple models.**
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}The penguin example illustrates why this distinction matters. Under Unbiased Gower, all six predictors contribute equally to the distance on average, yet omitting `sex` changes the PAM partition more than omitting any other predictor. For the WDI data, we compared country partitions across distances and clustering methods. We then used \pkg{tidymodels} to evaluate distance specifications and neighbourhood sizes on the same resamples.`\endgroup{}`{=latex}
 
-The framework has deliberate limits. An unbiased distance treats all variables
-equivalently by construction; it is a neutral starting point, not a claim of
-optimality, and a variable can and should be reweighted when subject-matter
-knowledge justifies it. The component dissimilarities use associations within
-the numerical and categorical blocks but not across them, so cross-type
-interactions are not represented. **Response-aware
-constructions are likewise confined to the categorical block, so a response variable
-cannot yet shape the numerical contributions.** The diagnostics are sensitivity analyses
-rather than model-selection rules: they show how much an analysis rests on the
-choice of distance, but they do not, on their own, select one.
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}The current implementation models associations within the numerical and categorical blocks, but not between them. Only categorical dissimilarities can use the response.`\endgroup{}`{=latex} `\begingroup\color{reviewcoral}\hypersetup{citecolor=reviewcoral,linkcolor=reviewcoral}`{=latex}Moreover, LOVO diagnostics can be computationally demanding, as distance calculations are repeated for each omitted variable.`\endgroup`{=latex}
 
-These boundaries also mark the natural directions for further work: cross-type
-interaction-aware distances, response-aware constructions for the numerical block, and
-scaling the commensurable distances to larger problems through the compiled
-and parallel back-ends already available for homogeneous data. By making distance
-construction, diagnosis, and use a single interface, \pkg{manydist} aims to make
-the choice of a mixed-variable distance a transparent and reproducible step in
-distance-based learning.
+`\begingroup\color{michelgreen}\hypersetup{linkcolor=michelgreen,citecolor=michelgreen}`{=latex}Extensions could address associations between variable types, incorporate the response into numerical contributions and accelerate pairwise computations through compiled or parallel implementations.`\endgroup{}`{=latex}
 
 ## Computational details {.unnumbered}
 
-The results in this article were obtained using \proglang{R} 4.5.2 with
-\pkg{manydist} 0.5.2, \pkg{tidymodels} 1.4.1, \pkg{dplyr} 1.2.0 and \pkg{palmerpenguins} 0.1.1.
+<!-- Before submission: replace the estimate from 9 Dec 2026 with the final timed run of Rscript --vanilla article_jss.R and update the timing record in README.md. -->
+
+The results in this article were obtained using \proglang{R} `r as.character(getRversion())` with
+\pkg{manydist} `r as.character(utils::packageVersion("manydist"))`, \pkg{tidymodels} `r as.character(utils::packageVersion("tidymodels"))`, \pkg{dplyr} `r as.character(utils::packageVersion("dplyr"))` and \pkg{palmerpenguins} `r as.character(utils::packageVersion("palmerpenguins"))`.
+\textcolor{reviewcoral}{Replication of all numerical results, tables and figures took approximately five minutes on an Apple Silicon Mac running \proglang{R} 4.6.0, excluding package installation and manuscript typesetting.}
 \proglang{R} itself and all packages used are available from CRAN at
 \url{https://CRAN.R-project.org/}. The development version of \pkg{manydist}
 and its documentation are hosted at

@@ -320,6 +320,10 @@
   }
 }
 
+.mdist_generic_presets <- c(
+  "custom", "unbiased_dependent", "u_dep", "u_dep_bw", "u_indep", "u_mix", "hl"
+)
+
 .mdist_generic <- function(
     cont_data, cat_data,
     cont_data_val = NULL, cat_data_val = NULL,
@@ -328,7 +332,7 @@
     commensurable, method_num,
     ncomp, threshold,
     interaction, prop_nn, score, decision,
-    u_dep_bw_numeric = NULL
+    u_dep_bw_numeric = NULL, comm_eps = NULL
 ) {
 
   cont_dist_mat <- NULL
@@ -348,6 +352,7 @@
         validate_x = cont_data_val,
         method = method,
         commensurable = commensurable,
+        comm_eps = comm_eps,
         scaling = method_num,
         ncomp = ncomp,
         threshold = threshold
@@ -362,6 +367,7 @@
       validate_x = cat_data_val,
       response = y,
       method = method_cat,
+      comm_eps = comm_eps,
       commensurable = commensurable
     )$distance_mat |>
       as.matrix()
@@ -412,8 +418,10 @@
                         ncomp = NULL, threshold = NULL,
                         preset = "custom", interaction = FALSE,
                         prop_nn = 0.1, score = "ba", decision = "prior_corrected",
-                        gower_average = TRUE, block_comm = FALSE) {
+                        gower_average = TRUE, block_comm = FALSE,
+                        comm_eps = NULL) {
 
+  .check_comm_eps(comm_eps)
   if (!is.logical(block_comm) || length(block_comm) != 1L || is.na(block_comm)) {
     stop("`block_comm` must be a single TRUE or FALSE value.", call. = FALSE)
   }
@@ -493,8 +501,33 @@
   cat_data  <- x |> dplyr::select(where(is.factor))
   cont_data <- x |> dplyr::select(where(is.numeric))
 
+  # A training-constant factor has no estimable contrasts. Exclude it before
+  # dummy coding and TVD fallback, keeping the same selection for new data.
+  constant_factors <- character()
+  if (preset %in% .mdist_generic_presets && ncol(cat_data)) {
+    constant <- vapply(cat_data, function(z) nlevels(droplevels(z)) == 1L, logical(1))
+    if (any(constant)) {
+      constant_factors <- names(cat_data)[constant]
+      if (length(method_cat) > 1L) {
+        if (length(method_cat) != ncol(cat_data)) {
+          stop("Supply one method per categorical variable.", call. = FALSE)
+        }
+        method_cat <- unname(method_cat[!constant])
+      }
+      cat_data <- cat_data[, !constant, drop = FALSE]
+    }
+  }
+
   if (ncol(cat_data) == 0) cat_data <- NULL
   if (ncol(cont_data) == 0) cont_data <- NULL
+
+  if (!is.null(comm_eps) &&
+      (!isTRUE(commensurable) || preset %in% c("gudmm", "dkss", "mod_gower") ||
+       (block_comm && is.null(cat_data)))) {
+    warning("`comm_eps` is ignored without variable-wise commensurability.",
+            call. = FALSE)
+    comm_eps <- NULL
+  }
 
   if (!is.null(cat_data) && identical(method_cat, "tvd") &&
       ncol(cat_data) == 1 && is.null(y)) {
@@ -558,6 +591,7 @@
       method_cat     = method_cat,
       method_num     = method_num,
       commensurable  = commensurable,
+      comm_eps       = comm_eps,
       block_comm     = block_comm,
       ncomp          = ncomp,
       threshold      = threshold,
@@ -568,6 +602,7 @@
       gower_average  = gower_average,
       cont_data      = cont_data,
       cat_data       = cat_data,
+      constant_factors = constant_factors,
       cont_names     = names(cont_data),
       cat_names      = names(cat_data),
       cat_levels     = cat_levels,
@@ -622,17 +657,12 @@
   cont_data <- prep$cont_data
   cat_data  <- prep$cat_data
 
-  generic_presets <- c(
-    "custom",
-    "unbiased_dependent",
-    "u_dep",
-    "u_dep_bw",
-    "u_indep",
-    "u_mix",
-    "hl"
-  )
-
-  if (prep$preset %in% generic_presets) {
+  if (prep$preset %in% .mdist_generic_presets) {
+    if (is.null(cont_data) && is.null(cat_data) && length(prep$constant_factors)) {
+      n_train <- nrow(prep$x_train)
+      n_query <- if (is.null(validate_x)) n_train else nrow(validate_x)
+      return(matrix(0, n_query, n_train))
+    }
 
     distance_mat <- .mdist_generic(
       cont_data = cont_data,
@@ -643,6 +673,7 @@
       preset = prep$preset,
       method_cat = prep$method_cat,
       commensurable = prep$commensurable,
+      comm_eps = prep$comm_eps,
       method_num = prep$method_num,
       ncomp = prep$ncomp,
       threshold = prep$threshold,
@@ -918,12 +949,21 @@
 #'   numeric, it can also override the default `"std"` preprocessing; in
 #'   particular, `"none"` gives ordinary Euclidean distance on the original
 #'   variables.
-#' @param commensurable Logical. If `TRUE`, dissimilarities are scaled so that
-#'   the average contribution of each variable to the overall distance is equal
-#'   to 1 on the training data. Variable-specific means are computed from
+#' @param commensurable Logical. If `TRUE`, by default each variable with a
+#'   positive mean dissimilarity contributes 1 on average on the training data.
+#'   Variable-specific means are computed from
 #'   training pairs, before aggregation, and never from `new_data`. The current
 #'   variable-wise convention includes the zero diagonal of the training square.
 #'   See `block_comm` for an alternative numerical-block convention.
+#' @param comm_eps Optional positive finite number. With variable-wise
+#'   commensurability, divide each dissimilarity by `max(m, comm_eps)`, where
+#'   `m` is its training mean after preprocessing. This caps the weight at
+#'   `1 / comm_eps`; a variable below the bound contributes less than 1 on
+#'   average. The default `NULL` uses each positive mean unchanged and assigns
+#'   weight 1 to an exactly zero mean. Choose the bound in the units of the
+#'   dissimilarities, using training data only. It also applies to individual
+#'   PC scores, but not to a jointly scaled numerical block. With
+#'   `block_comm = TRUE`, only categorical variables use the bound.
 #' @param block_comm Logical, default `FALSE`. With `method_num = "pc_scores"`
 #'   and `commensurable = TRUE`, set `TRUE` to whiten the retained numerical
 #'   PCs and scale their complete Manhattan distance as one block, rather than
@@ -967,6 +1007,17 @@
 #' With `preset = "custom"`, users manually choose the numerical preprocessing,
 #' categorical dissimilarity, commensurability, and optional interaction term.
 #'
+#' For a factor with `q` observed levels, let `p_a` be the training proportion
+#' of level `a` and `s_a = sqrt(p_a * (1 - p_a))`. Before commensuration,
+#' the cost of a mismatch between levels `a` and `b` is
+#' `(1/s_a + 1/s_b) / sqrt(q)` for `"st_dev"`, `1 / (q * s_a * s_b)` for
+#' `"cat_dis"`, and `1 / (q * sqrt(p_a * p_b))` for `"mca"`. Matches cost zero.
+#'
+#' With `"custom"`, `"hl"` and the unbiased presets, factors with only one
+#' observed training level contribute zero, including for `new_data`. They
+#' are excluded before determining whether unsupervised `"tvd"` must fall
+#' back to matching. If all predictors are such factors, all distances are zero.
+#'
 #' The `"gower"` preset follows the usual Gower construction based on range
 #' scaling for continuous variables and matching dissimilarities for categorical
 #' variables. The `gower_average` argument controls whether the result is
@@ -1005,7 +1056,8 @@
 #' @seealso [step_mdist()], [all_dist_method_specs()]
 #'
 #' @examples
-#' if (requireNamespace("palmerpenguins", quietly = TRUE)) {
+#' if (requireNamespace("palmerpenguins", quietly = TRUE) &&
+#'     requireNamespace("rsample", quietly = TRUE)) {
 #'   data("penguins", package = "palmerpenguins")
 #'
 #'   penguins_small <- palmerpenguins::penguins |>
@@ -1057,7 +1109,8 @@ mdist <- function(x, new_data = NULL, response = NULL,
                   ncomp = NULL, threshold = NULL,
                   preset = "custom", interaction = FALSE,
                   prop_nn = 0.1, score = "ba", decision = "prior_corrected",
-                  gower_average = TRUE, block_comm = FALSE) {
+                  gower_average = TRUE, block_comm = FALSE,
+                  comm_eps = NULL) {
 
   prep <- .prep_mdist(
     x = x,
@@ -1073,6 +1126,7 @@ mdist <- function(x, new_data = NULL, response = NULL,
     score = score,
     decision = decision,
     gower_average = gower_average,
+    comm_eps = comm_eps,
     block_comm = block_comm
   )
 
@@ -1083,6 +1137,7 @@ mdist <- function(x, new_data = NULL, response = NULL,
     method_cat  = prep$method_cat,
     method_num  = prep$method_num,
     commensurable = prep$commensurable,
+    comm_eps      = prep$comm_eps,
     block_comm    = prep$block_comm,
     gower_average = prep$gower_average,
     ncomp         = prep$ncomp,

@@ -195,7 +195,6 @@ Top by relative distance:
 <th style="text-align: right;" data-quarto-table-cell-role="th">cc_importance</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">mds_congruence</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">ac_importance</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">mad_normalized</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">relative_distance</th>
 </tr></thead>
 <tbody>
@@ -207,7 +206,6 @@ Top by relative distance:
 <td style="text-align: right;">0.978</td>
 <td style="text-align: right;">0.207</td>
 <td style="text-align: right;">0.292</td>
-<td style="text-align: right;">0.292</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">bill_length_mm</td>
@@ -216,7 +214,6 @@ Top by relative distance:
 <td style="text-align: right;">0.997</td>
 <td style="text-align: right;">0.997</td>
 <td style="text-align: right;">0.073</td>
-<td style="text-align: right;">0.123</td>
 <td style="text-align: right;">0.123</td>
 </tr>
 <tr class="odd">
@@ -227,7 +224,6 @@ Top by relative distance:
 <td style="text-align: right;">0.996</td>
 <td style="text-align: right;">0.091</td>
 <td style="text-align: right;">0.107</td>
-<td style="text-align: right;">0.107</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">flipper_length_mm</td>
@@ -236,7 +232,6 @@ Top by relative distance:
 <td style="text-align: right;">0.996</td>
 <td style="text-align: right;">0.996</td>
 <td style="text-align: right;">0.089</td>
-<td style="text-align: right;">0.102</td>
 <td style="text-align: right;">0.102</td>
 </tr>
 <tr class="odd">
@@ -247,7 +242,6 @@ Top by relative distance:
 <td style="text-align: right;">0.997</td>
 <td style="text-align: right;">0.074</td>
 <td style="text-align: right;">0.100</td>
-<td style="text-align: right;">0.100</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">sex</td>
@@ -256,7 +250,6 @@ Top by relative distance:
 <td style="text-align: right;">0.938</td>
 <td style="text-align: right;">0.938</td>
 <td style="text-align: right;">0.347</td>
-<td style="text-align: right;">0.277</td>
 <td style="text-align: right;">0.277</td>
 </tr>
 </tbody>
@@ -598,7 +591,6 @@ Top by relative distance:
 <th style="text-align: left;" data-quarto-table-cell-role="th">variable</th>
 <th style="text-align: left;" data-quarto-table-cell-role="th">variable_type</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">mad_importance</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">mad_normalized</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">relative_distance</th>
 </tr></thead>
 <tbody>
@@ -607,13 +599,11 @@ Top by relative distance:
 <td style="text-align: left;">categorical</td>
 <td style="text-align: right;">1.000</td>
 <td style="text-align: right;">0.166</td>
-<td style="text-align: right;">0.166</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">bill_length_mm</td>
 <td style="text-align: left;">numeric</td>
 <td style="text-align: right;">1.005</td>
-<td style="text-align: right;">0.167</td>
 <td style="text-align: right;">0.167</td>
 </tr>
 <tr class="odd">
@@ -621,13 +611,11 @@ Top by relative distance:
 <td style="text-align: left;">numeric</td>
 <td style="text-align: right;">1.003</td>
 <td style="text-align: right;">0.167</td>
-<td style="text-align: right;">0.167</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">flipper_length_mm</td>
 <td style="text-align: left;">numeric</td>
 <td style="text-align: right;">1.001</td>
-<td style="text-align: right;">0.167</td>
 <td style="text-align: right;">0.167</td>
 </tr>
 <tr class="odd">
@@ -635,13 +623,11 @@ Top by relative distance:
 <td style="text-align: left;">numeric</td>
 <td style="text-align: right;">1.003</td>
 <td style="text-align: right;">0.167</td>
-<td style="text-align: right;">0.167</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">sex</td>
 <td style="text-align: left;">categorical</td>
 <td style="text-align: right;">1.000</td>
-<td style="text-align: right;">0.166</td>
 <td style="text-align: right;">0.166</td>
 </tr>
 </tbody>
@@ -702,7 +688,7 @@ Top variables within each method:
 3 gower           bill_length_mm numeric                   0.123         0.0359
 4 u_indep         island         categorical               0.167         1.00
 5 u_indep         bill_length_mm numeric                   0.167         1.00
-6 u_indep         body_mass_g    numeric                   0.167         1
+6 u_indep         body_mass_g    numeric                   0.167         1.00
 7 custom_matching island         categorical               0.167         1.00
 8 custom_matching bill_length_mm numeric                   0.167         1.00
 9 custom_matching body_mass_g    numeric                   0.167         1     </code></pre>
@@ -969,7 +955,7 @@ Top variables within each method:
 3 gower   bill_le… numeric                   0.123         0.0359         0.0789
 4 u_indep island   categorical               0.167         1.00           0.0359
 5 u_indep bill_le… numeric                   0.167         1.00           0
-6 u_indep body_ma… numeric                   0.167         1              0
+6 u_indep body_ma… numeric                   0.167         1.00           0
 7 custom… island   categorical               0.167         1.00           0.0359
 8 custom… bill_le… numeric                   0.167         1.00           0
 9 custom… body_ma… numeric                   0.167         1              0

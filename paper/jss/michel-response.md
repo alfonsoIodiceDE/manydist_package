@@ -2,7 +2,52 @@
 
 This is the concise, colleague-facing response log. The complete annotations are preserved in [michel-comments-0708.md](michel-comments-0708.md), and working status is maintained in [michel-comments-tracker.md](michel-comments-tracker.md).
 
+## Current checkpoint — 2026-12-03
+
+Current-round status: 83 addressed, three replied without change, one partial and 12 pending.
+
+R2-080: replaced the accuracy-only output with a predicted-by-observed species table. R2-081: identified the 84 test rows and 249 training columns before Box 1. For the two highlights without written comments, R2-087 and R2-088, clarified what the recipe supplies and what the five-neighbour model does, and qualified the model constructor in Box 2. R2-079 remains open for author confirmation: the separate evaluation tibble is no longer needed.
+
+R2-090 and R2-093: Defined a recipe at first use in Section 6 and explained that purrr::map() creates one recipe per distance preset in Box 3. Clarified before Box 3 that clustering_recipes$u_mix contains instructions for computing the distances, not the distance matrix itself.
+
+Fourteen Section 6 annotations are queued for green (R2-076–078, R2-080–088, R2-090 and R2-093); neither annotated PDF was changed. Other open decisions are unaffected.
+
 Entries are added here after a comment has been assessed. Unresolved author decisions are explicitly marked `needs discussion`; completed changes are verified against the manuscript. Stable IDs `M-001` through `M-140` match the tracker.
+
+### 2026-12-02 — Section 6.1 naming and introduction
+
+Addressed R2-085 using data input/distance input in Section 6 prose, the
+Section 6.1 heading, and Box 1 labels/caption. Addressed R2-086 with a short
+explanation of parsnip's common modelling interface and a package citation
+(Kuhn and Vaughan, 2026; version 1.6.0; DOI 10.32614/CRAN.package.parsnip).
+The nearest_neighbor_dist specification is attributed to manydist.
+
+For R2-078, adopted the author's preferred short names: data_preds and
+distance_preds for direct prediction vectors, knn_preds for the evaluation
+tibble, and workflow_preds for workflow predictions. Updated all comparisons
+and evaluation references. The separate tibble/column-name and accuracy-display
+questions remain open/to be discussed. Green colours are queued, not applied.
+
+### 2026-12-02 — Synchronize submission materials
+
+Rebuilt the 37-page manuscript and generated a separate working submission
+snapshot in dist/submission and dist/jss-submission.zip. Updated article_jss.R
+from every current R chunk, fixed the LaTeX export to preserve all seven figure
+paths and include the JSS class/style/logo, and built a fresh manydist 0.5.2
+source archive without overwriting historical archives. Added a reusable build
+command, instructions, checksums and session information. Private review files
+are excluded from the ZIP.
+
+The computational-details versions now come directly from the rendering session;
+the manydist bibliography version is corrected to 0.5.2. Independently installed
+the included archive in a temporary library and ran the extracted script in a
+fresh session: both prediction checks pass, all seven plots are produced, and
+the reported selected configuration and test accuracies are reproduced.
+The exported LaTeX also compiles independently to 37 pages with no unresolved
+references. One existing tidyselect deprecation warning remains in the software
+table code; there are no replication errors. This does not close outstanding
+reviewer decisions or imply submission approval. Annotated PDFs, website and
+regular R library are unchanged; nothing was uploaded or pushed.
 
 ## Progress
 
@@ -605,3 +650,321 @@ describe training-fitted category dissimilarities and numerical preprocessing,
 and explicitly noted that no commensurability weights are estimated in this
 example. The former mismatch is resolved; the remaining R2-025 requests are
 tracked separately. Source-only wording update; PDFs were not regenerated.
+
+### 2026-10-29 — R2-009: location of the package-loading call
+
+The author confirmed that `library(manydist)` should remain at its current
+location. Marked Michel's comment light blue in the progress PDF to record
+the author's decision; no manuscript change was made in this update.
+All other annotations and the existing PDF comment text are preserved.
+
+### 2026-10-29 — R2-018: gudmm naming in Table 4
+
+The author confirmed that the `gudmm` naming in Table 4 should remain as it
+is, because this is the name used by its authors. Marked Carlo's comment
+light blue to record this decision. No manuscript or bibliography change
+was made, and all other PDF annotations are preserved.
+
+### 2026-10-29 — Section 4.4 accepted as addressed
+
+The author confirmed that all Section 4.4 comments are addressed and asked
+that they be green. R2-021 through R2-026 are now green in the progress PDF.
+This supersedes the earlier partial assessments of R2-022 and R2-025 by
+author confirmation of the current presentation. No manuscript or package
+changes were made in this update; no additional examples or warning/error
+message changes are implied. All other annotations and all existing replies
+were preserved.
+
+### 2026-10-29 — Sections 5 and 5.1 progress update
+
+The author confirmed these comments addressed except the last three Section 5.1
+comments on original PDF page 19. R2-027 through R2-050 are now green; R2-053,
+R2-054, and R2-055 remain open. Section 5.2 was not changed.
+
+At the author's request, specified the spectral clustering defaults in the
+manuscript: Gaussian affinity, bandwidth equal to the median dissimilarity
+over distinct pairs (spectral_sigma = NULL), and 50 k-means starts
+(spectral_nstart = 50). Bandwidth is determined separately for the full and
+each reduced matrix. The implementation and a small executed example
+confirm these settings. The manuscript PDF was not regenerated. All PDF
+comment text and reply relationships were preserved.
+
+### 2026-10-29 — Adjusted Rand index citation
+
+Added Hubert and Arabie (1985), "Comparing Partitions", to the bibliography
+and cited it when ARI is introduced in Section 5.1. Removed the later
+reference placeholder and corrected "Rand" capitalization. Verified the
+entry against the publisher record (DOI 10.1007/BF01908075). Source-only
+update; no PDF or annotation-colour changes.
+
+### 2026-10-29 — R2-053 to R2-055: closing Section 5.1 discussion
+
+Added the author-approved explanation of default and within-type reordered
+plot axes; both comparison figures now use the same default order, verified
+in R. Replaced the u_dep caveat with u_mix and clarified the TVD fallback
+when only one categorical predictor remains without a response, including
+the warning and its implications for interpreting LOVO. Added a concluding
+paragraph on how comparing LOVO profiles can expose disproportionate
+variable/type contributions and inform the choice of distance.
+
+Marked all three corresponding comments green. All other PDF annotations,
+their text, and reply relationships are unchanged. The manuscript changes
+are saved in article.qmd; its PDF was not regenerated in this update.
+
+### 2026-10-29 — R2-056 to R2-063: specification tables and reusable lists
+
+Extended all_dist_method_specs() with methods = variants so the named list
+used for LOVO comparisons can be reused for benchmarking. Each element
+becomes one row with its name as a display label, without expanding a grid
+or pruning explicit choices. Omitted custom settings use mdist defaults;
+block_comm is supported, and unsupported or ambiguous options are rejected.
+Existing grid and preset-selection calls remain compatible.
+
+Section 5.2 now introduces the benchmark's data-frame/tibble input and its
+columns, prints the converted four-candidate table, retains the three-preset
+selection alternative, explains the 413 grid combinations, gives a concrete
+manual tibble example, and distinguishes successful calculation from the
+quality or appropriateness of a distance. The summary displays PAM ARI only
+and explains how to display all measures; removing the empty final row is
+still a separate open request under R2-067.
+
+Documentation and tests are updated; all nine test files passed without
+warnings. Rebuilt and visually checked the 37-page manuscript with a
+temporary installation. The regular R library was not changed. Recorded
+these eight comments as addressed, awaiting the next annotation-colour
+update; the existing progress PDF is unchanged.
+
+### 2026-10-29 — Optional MDS comparisons in benchmark_mdist
+
+At the author's request, made MDS comparisons opt-in, using `mds = FALSE`
+by default as in lovo_mdist. With `mds = TRUE`, congruence and alienation
+are computed from classical MDS configurations with the requested `dims`
+(default two). Otherwise MDS is not fitted and those columns are omitted.
+Distance and optional clustering diagnostics are independent of this flag.
+Requesting an unavailable MDS metric explains how to enable it.
+
+Updated tests, documentation, vignettes, and Section 5.2, whose example now
+explicitly enables MDS. All nine test files passed without warnings and the
+37-page manuscript rebuilt successfully with a temporary installation. The
+regular R library and annotated progress PDF were not modified.
+
+### 2026-10-29 — Apply completed Section 5.2 colours
+
+At the author's request, applied green to the eight completed comments
+R2-056 through R2-063 and the two adjacent corrections R2-051 (preset
+names) and R2-052 (distance-based wording). All other colours and all
+existing PDF comments and replies are preserved. R2-067 remains partial
+for the empty-final-row request. No manuscript or package changes were
+made in this colour-only update.
+
+### 2026-10-29 — R2-064: ari_pam versus pam_importance
+
+Added an explicit distinction in the Section 5.2 clustering discussion.
+Benchmark ari_pam compares PAM partitions obtained from all predictors
+under two distance specifications: larger values indicate greater agreement.
+LOVO pam_importance equals one minus the ARI between the full and reduced
+partitions under a single specification: larger values indicate greater
+sensitivity to omitting a predictor. Marked the corresponding comment green.
+No package change was needed. The wording is saved in article.qmd for the
+next render; the manuscript PDF was not rebuilt in this update.
+
+### 2026-10-29 — Regular summary output font
+
+Restored the regular code/output font for `summary(d_default)` by removing
+its local scriptsize override, retaining the existing page-keeping settings.
+The change is saved in article.qmd for the next render. No annotation colours
+or package functions were changed.
+
+### 2026-10-29 — R2-065: benchmark call syntax
+
+The author removed the `x =` label, supplying the predictor data as the first
+positional argument, consistently with earlier examples. Verified the saved
+source and marked the corresponding comment green. No further code or prose
+changes were needed; all other PDF annotations and replies are preserved.
+
+### 2026-10-29 — R2-067 and R2-068: compact benchmark tables and plots
+
+Updated both benchmark summary tables and heatmaps to omit the structurally
+empty final row. The last specification remains on the column axis, and all
+pairwise values remain in the displays and underlying results. The behaviour
+also covers truncated summaries, two-method comparisons, failed candidates,
+and faceted clustering plots. The paper explains this layout, displays PAM
+ARI only, and states that omitting metric displays all available measures.
+
+Documentation, NEWS, vignette, and tests are updated; all nine test files pass
+without warnings. Also corrected benchmark autoplot's missing-metric default
+and wrapped the MDist summary footer to keep the author's regular font within
+the margins. Marked the written comment R2-067 and the visually verified
+empty-row highlight R2-068 green, preserving all other comments and replies.
+The broader interpretation questions remain open.
+
+Rebuilt the 38-page manuscript successfully with a temporary installation of
+the updated package. The regular R library, package archive, and website
+were not updated in this step.
+
+### 2026-10-30 — Optional names for benchmark specifications and short labels
+
+Relaxed the outer-list naming requirement in all_dist_method_specs(methods).
+Supplied names are retained unchanged, unnamed custom entries receive compact
+numbered labels, and unnamed presets use their preset names. Generated labels
+avoid collisions with all supplied names and earlier generated labels. Duplicate
+supplied names and invalid specifications still give informative errors.
+
+The paper and package examples now show three entries: a matching-based
+commensurable custom distance labelled `My distance`, an unnamed custom
+matching distance with robust numerical preprocessing and no commensurability
+(label custom_1), and an unnamed Gower preset (label gower). No TVD is used in
+this example, and the supplied label is deliberately not a categorical-method
+name. Full specifications remain in the printed table; labels are used
+consistently in summaries and plots. Existing unnamed raw specification tables
+retain their previous descriptive fallback if no label column is supplied.
+
+Documentation and regression tests are updated. All nine test files passed
+without warnings, and targeted naming tests passed after the final label
+change. Rebuilt and visually checked the 37-page manuscript with a temporary
+package installation. R2-073 is recorded as addressed, awaiting the next PDF
+colour update; the annotated progress PDF itself is unchanged.
+
+### 2026-10-30 — R2-073: green colour applied
+
+At the author's request, marked the custom-label comment green in the progress
+PDF. The optional-name and compact-label solution is implemented in the package
+and illustrated in the manuscript. All other comment colours, text, replies,
+and original page contents are preserved. A backup was saved before recolouring;
+no manuscript or package edits were needed in this update.
+
+### 2026-10-30 — Consistent labels in LOVO and benchmark comparisons
+
+Extended the optional-name scheme to compare_lovo_mdist(), using the same
+label generator as all_dist_method_specs(methods = ...). Supplied names are
+preserved, unnamed custom entries receive custom_1, custom_2, etc., and unnamed
+presets use their preset names. Collision handling is shared. The labels carry
+through stored methods, results, summaries, and plot legends without changing
+diagnostics or removing LOVO-specific settings. Documentation, the vignette,
+and manuscript wording are updated; all nine test files pass without warnings.
+The annotated PDF and its existing colours are unchanged in this step.
+
+### 2026-10-30 — R2-069: motivate and interpret the benchmark comparisons
+
+Added the agreed explanation before the relative-distance formula, distinguishing
+agreement between numerical dissimilarities from agreement between downstream
+analysis results. MAD and relative distance answer the former question; MDS
+comparisons and clustering ARIs address the latter. Explained that low ARI
+signals sensitivity to distance choice rather than indicating a preferred
+partition.
+
+Clarified that relative distance is dimensionless but does not eliminate scale
+differences between candidates; even proportional matrices can yield a nonzero
+value. Updated the figure caption to state this limitation. The formula and
+computations are unchanged. Recorded the comment as addressed in the source,
+with green queued for the next requested PDF-colour update. The manuscript has
+not been re-rendered, and the annotated PDF is unchanged.
+
+### 2026-10-30 — Reduce repeated diagnostic descriptions
+
+Shortened Section 5.2 at the author's request by referring back to Section 5.1.
+Retained the differences: comparisons use all predictors under two candidate
+specifications; benchmark relative_distance uses a different normalization
+from the sum-to-one relative LOVO contributions; clustering reports ARI rather
+than 1-ARI importance. The formula, scale limitation, and revised figure caption
+are preserved. R2-069 remains addressed, with green pending the next requested
+PDF update. No rendering or package changes were performed.
+
+### 2026-10-30 — Section 5 completed by author confirmation
+
+Following further manuscript edits, the author confirmed that all Section 5
+comments are addressed and requested green. Applied the six remaining green
+colours (R2-066, R2-069, R2-070, R2-071, R2-072, and R2-075), completing all
+48 annotations for Section 5. This records acceptance of the current treatment,
+without claiming that every original suggestion was implemented literally.
+
+Preserved all comments and replies, every other colour, and the original page
+contents. Section 6 comments on original page 22 remain unchanged. A backup was
+saved before editing; no manuscript or package changes or paper rendering were
+performed. Current totals are 69 green, three light blue, and 27 original-colour
+annotations; no colour updates remain queued.
+
+### 2026-10-30 — Side-by-side direct-kNN interfaces
+
+Presented the two equivalent direct interfaces in a two-column grey box in
+Section 6.1, matching the income-classification example's styling. The left
+column uses tabular knn_dist; the right computes test-to-training distances
+with mdist before passing them to knn_dist. Kept their equality check and
+shared accuracy evaluation below the box.
+
+Preserved the author's concurrently saved wording and re-rendered the merged
+source successfully. Both paths produce identical predictions. The final
+37-page PDF was checked visually on pages 23-24; the box appears on page 24.
+No annotation status/colour or package-source changes were made in this step.
+
+### 2026-10-30 — Consistent numbered code boxes throughout Section 6
+
+At the author's request, standardized the section around seven automatically
+numbered boxes, each with a descriptive title and caption. The direct comparison
+retains its side-by-side layout; the remaining boxes use consistent phase labels
+for the penguins workflow, country clustering, income preparation, tuning,
+inspection, and final evaluation. Prose references link to the box numbers,
+which remain unchanged when a box continues on another page.
+
+Kept numerical results, figures, and interpretation outside the main code boxes.
+All 108 R expressions are preserved; only grouping and independent statement
+order changed. The 37-page paper rendered successfully and the revised section
+was checked visually. Prediction-equality checks and performance estimates are
+unchanged. The annotated PDF, review statuses, and package source are unchanged.
+
+### 2026-10-30 — Numbered captions below the code boxes
+
+Moved Box 1-7 prefixes to the beginnings of the captions below the callouts,
+retaining the descriptive titles at the top. Automatic numbering, linked prose
+references, and continued titles are preserved. Rebuilt the 37-page paper and
+visually checked all seven boxes. No code, result, annotation, or status changes.
+
+### 2026-10-30 — Keep the cross-validation box together
+
+At the author's request, kept Box 5 and its caption together on page 30 without
+reducing the font or changing the code. Adjusted the adjacent page breaks to
+avoid stretched paragraph spacing and a stranded first phase of Box 6. The
+paper now has 38 pages after reflow; pages 29-34 were checked visually. Numbering,
+references, calculations, and annotation statuses/colours are unchanged.
+
+### 2026-10-30 — Section 6 comment-status reconciliation
+
+- R2-076: Replaced the ambiguous opening "this" with "the fit-and-apply principle".
+- R2-077: Explicitly identified manydist::knn_dist() as the package function.
+- R2-082: Removed the sentence describing the mdist return value as a matrix; the example correctly supplies d_knn_test$distance to knn_dist().
+- R2-083: Removed the redundant column-order warning; the example computes distances and supplies outcomes from the same training data.
+- R2-084: Explained the equivalence between supplying the original data and supplying externally computed test-to-training distances, illustrated side by side in Box 1 and verified by the equality check.
+
+These five comments are recorded as addressed in the saved text, with green
+queued for the next requested PDF update. The remaining Section 6 questions and
+conclusion comments have not been closed by the layout changes. No manuscript,
+package, or PDF edits were made in this tracking-only update.
+
+### 2026-10-30 — Compact pairwise displays and one normalized-MAD name
+
+Removed the structurally empty first column from benchmark summary tables and
+heatmaps, complementing the earlier final-row omission. The first specification
+remains a row and the last a column; all unique comparisons and returned values
+are preserved, including when only two specifications succeed.
+
+Removed mad_normalized as a result column and plot option from both single and
+comparative LOVO diagnostics, and removed the associated fallback code.
+relative_distance is now the sole normalized-MAD name, with unchanged values.
+Updated package help, NEWS, tests, the source vignette, and manuscript wording.
+All nine test files pass without warnings. Rebuilt the 38-page manuscript and
+visually checked the affected table, summary, and figures. Annotation colours
+and review statuses are unchanged in this update.
+
+### 2026-11-23 — Reduce excessive whitespace
+
+At the author's request, tightened the layout without changing results. Removed
+stretched vertical spacing and the forced page break before Box 5, retained its
+single-page setting, and relaxed excessive space reservations. The income-count
+display is now horizontal and retains all four original values. Added small
+paragraph guards and kept Box 6 together.
+
+The paper now has 37 pages instead of 38; Box 5 and its caption remain together
+on page 29. Verified that all 107 analysis expressions outside the reformatted
+count display are unchanged, as are prediction checks and performance values.
+Visually checked the revised pages. Comment statuses, annotation colours, and
+package source are unchanged.

@@ -529,7 +529,9 @@ distance specifications and compares every pair of successful results. This is
 useful for comparing alternative presets and custom specifications
 systematically.
 
-For a small example, we restrict the grid to a few specifications.
+For a small example, we restrict the grid to a few specifications. MDS-based
+comparisons are optional (`mds = FALSE` by default); here we request them with
+`mds = TRUE`.
 
 ```{r}
 small_specs <- dplyr::bind_rows(
@@ -551,7 +553,8 @@ small_specs
 bench_small <- benchmark_mdist(
   penguins_small,
   response = species,
-  specs = small_specs
+  specs = small_specs,
+  mds = TRUE
 )
 
 bench_small |>
@@ -672,7 +675,8 @@ $M(M-1)/2$ pairwise comparison table manageable.
 bench <- benchmark_mdist(
   penguins_small,
   response = species,
-  specs = specs_preview
+  specs = specs_preview,
+  mds = TRUE
 )
 
 bench |>

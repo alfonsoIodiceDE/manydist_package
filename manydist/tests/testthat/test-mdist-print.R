@@ -35,3 +35,19 @@ test_that("blockwise PCs retain their relevant count and scale fields", {
   expect_true(any(grepl("numerical block scale factor", output, fixed = TRUE)))
   expect_false(any(grepl("inertia threshold", output, fixed = TRUE)))
 })
+
+test_that("MDist summary wraps its description to the output width", {
+  object <- mdist(iris[, c(1, 2, 5)], method_cat = "matching")
+  old_width <- getOption("width")
+  options(width = 60)
+  returned <- NULL
+  output <- tryCatch(capture.output(returned <- summary(object)),
+                     finally = options(width = old_width))
+  expect_identical(returned, object)
+  expect_true(all(nchar(output, type = "width") <= 60L))
+  start <- which(startsWith(output, "Commensurable"))[1L]
+  footer <- paste(output[seq.int(start, length(output))], collapse = " ")
+  expect_match(footer, "numerical preprocessing", fixed = TRUE)
+  expect_match(footer, "categorical component.", fixed = TRUE)
+  expect_identical(getOption("width"), old_width)
+})

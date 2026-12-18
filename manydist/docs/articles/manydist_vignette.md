@@ -212,8 +212,6 @@ d_custom
         - categorical method: matching
         - numerical preprocessing: std
         - commensurability adjustment: TRUE
-        - number of principal components: 6
-        - inertia threshold: NULL
 
 Here, categorical variables are compared using matching dissimilarities,
 numerical variables are standardized, and variable-wise contributions
@@ -244,8 +242,6 @@ d_custom_response
         - categorical method: tvd
         - numerical preprocessing: std
         - commensurability adjustment: TRUE
-        - number of principal components: 6
-        - inertia threshold: NULL
 
 If only one categorical predictor is available, methods that require
 more than one categorical variable may switch to a simpler alternative
@@ -308,7 +304,7 @@ d_u_indep
       number of categorical variables   : 2
       parameters:
         - categorical method: matching
-        - numerical preprocessing: std
+        - numerical preprocessing: none
         - commensurability adjustment: TRUE
 
 ``` r
@@ -323,7 +319,7 @@ d_u_mix
       number of categorical variables   : 2
       parameters:
         - categorical method: tvd
-        - numerical preprocessing: std
+        - numerical preprocessing: none
         - commensurability adjustment: TRUE
 
 ``` r
@@ -879,6 +875,8 @@ pair of successful results. This is useful for comparing alternative
 presets and custom specifications systematically.
 
 For a small example, we restrict the grid to a few specifications.
+MDS-based comparisons are optional (`mds = FALSE` by default); here we
+request them with `mds = TRUE`.
 
 ``` r
 
@@ -897,26 +895,25 @@ small_specs <- dplyr::bind_rows(
 small_specs
 ```
 
-    # A tibble: 10 × 4
-       preset    method_cat method_num commensurable
-       <chr>     <chr>      <chr>      <lgl>
-     1 euclidean <NA>       <NA>       NA
-     2 gower     <NA>       <NA>       NA
-     3 u_dep     <NA>       <NA>       NA
-     4 u_indep   <NA>       <NA>       NA
-     5 custom    matching   robust     FALSE
-     6 custom    matching   std        FALSE
-     7 custom    matching   std        TRUE
-     8 custom    tvd        robust     FALSE
-     9 custom    tvd        std        FALSE
-    10 custom    tvd        std        TRUE         
+    # A tibble: 8 × 4
+      preset    method_cat method_num commensurable
+      <chr>     <chr>      <chr>      <lgl>
+    1 euclidean <NA>       <NA>       NA
+    2 gower     <NA>       <NA>       NA
+    3 u_dep     <NA>       <NA>       NA
+    4 u_indep   <NA>       <NA>       NA
+    5 custom    matching   robust     FALSE
+    6 custom    matching   std        FALSE
+    7 custom    tvd        robust     FALSE
+    8 custom    tvd        std        FALSE        
 
 ``` r
 
 bench_small <- benchmark_mdist(
   penguins_small,
   response = species,
-  specs = small_specs
+  specs = small_specs,
+  mds = TRUE
 )
 
 bench_small |>
@@ -930,19 +927,17 @@ bench_small |>
   )
 ```
 
-    # A tibble: 10 × 6
-       preset    method_cat method_num commensurable ok    error
-       <chr>     <chr>      <chr>      <lgl>         <lgl> <chr>
-     1 euclidean <NA>       <NA>       NA            TRUE  <NA>
-     2 gower     <NA>       <NA>       NA            TRUE  <NA>
-     3 u_dep     <NA>       <NA>       NA            TRUE  <NA>
-     4 u_indep   <NA>       <NA>       NA            TRUE  <NA>
-     5 custom    matching   robust     FALSE         TRUE  <NA>
-     6 custom    matching   std        FALSE         TRUE  <NA>
-     7 custom    matching   std        TRUE          TRUE  <NA>
-     8 custom    tvd        robust     FALSE         TRUE  <NA>
-     9 custom    tvd        std        FALSE         TRUE  <NA>
-    10 custom    tvd        std        TRUE          TRUE  <NA> 
+    # A tibble: 8 × 6
+      preset    method_cat method_num commensurable ok    error
+      <chr>     <chr>      <chr>      <lgl>         <lgl> <chr>
+    1 euclidean <NA>       <NA>       NA            TRUE  <NA>
+    2 gower     <NA>       <NA>       NA            TRUE  <NA>
+    3 u_dep     <NA>       <NA>       NA            TRUE  <NA>
+    4 u_indep   <NA>       <NA>       NA            TRUE  <NA>
+    5 custom    matching   robust     FALSE         TRUE  <NA>
+    6 custom    matching   std        FALSE         TRUE  <NA>
+    7 custom    tvd        robust     FALSE         TRUE  <NA>
+    8 custom    tvd        std        FALSE         TRUE  <NA> 
 
 The `ok` column reports whether the distance computation completed
 successfully. Failed specifications are kept in the output, with the
@@ -957,7 +952,7 @@ bench_small |>
     # A tibble: 1 × 2
       ok        n
       <lgl> <int>
-    1 TRUE     10
+    1 TRUE      8
 
 When all specifications are successful, the resulting `MDist` objects
 are stored in the `result` list-column and can be inspected or reused.
@@ -996,25 +991,22 @@ summary(bench_small) |>
 ```
 
     Summary of MDistBenchmark
-      specifications : 10
-      successful     : 10
+      specifications : 8
+      successful     : 8
       failed         : 0
-      comparisons    : 45
+      comparisons    : 28
 
     Pairwise diagnostics (upper triangle; diagonal omitted):
 
     mad:
-                                          euclidean gower u_dep u_indep
-    euclidean                                       3.638 2.076   2.074
-    gower                                                 5.663   5.663
-    u_dep                                                         1.266
+                                          gower u_dep u_indep
+    euclidean                             3.638 2.076   2.074
+    gower                                       5.663   5.663
+    u_dep                                               1.266
     u_indep
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + robust (not commensurable)
     euclidean                                                             0.585
     gower                                                                 3.613
@@ -1022,10 +1014,7 @@ summary(bench_small) |>
     u_indep                                                               2.050
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + std (not commensurable)
     euclidean                                                          1.855
     gower                                                              5.325
@@ -1033,21 +1022,7 @@ summary(bench_small) |>
     u_indep                                                            0.553
     matching + robust (not commensurable)                              1.712
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          matching + std (commensurable)
-    euclidean                                                      2.074
-    gower                                                          5.663
-    u_dep                                                          1.266
-    u_indep                                                        0.000
-    matching + robust (not commensurable)                          2.050
-    matching + std (not commensurable)                             0.553
-    matching + std (commensurable)
-    tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + robust (not commensurable)
     euclidean                                                        0.780
     gower                                                            3.365
@@ -1055,10 +1030,7 @@ summary(bench_small) |>
     u_indep                                                          2.298
     matching + robust (not commensurable)                            0.490
     matching + std (not commensurable)                               1.961
-    matching + std (commensurable)                                   2.298
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + std (not commensurable)
     euclidean                                                     1.760
     gower                                                         5.077
@@ -1066,34 +1038,17 @@ summary(bench_small) |>
     u_indep                                                       0.976
     matching + robust (not commensurable)                         1.497
     matching + std (not commensurable)                            0.490
-    matching + std (commensurable)                                0.976
     tvd + robust (not commensurable)                              1.712
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          tvd + std (commensurable)
-    euclidean                                                 2.094
-    gower                                                     5.663
-    u_dep                                                     1.295
-    u_indep                                                   0.073
-    matching + robust (not commensurable)                     2.050
-    matching + std (not commensurable)                        0.542
-    matching + std (commensurable)                            0.073
-    tvd + robust (not commensurable)                          2.298
-    tvd + std (not commensurable)                             0.957
-    tvd + std (commensurable)
 
     relative_distance:
-                                          euclidean gower u_dep u_indep
-    euclidean                                       1.673 0.415   0.414
-    gower                                                 1.777   1.777
-    u_dep                                                         0.210
+                                          gower u_dep u_indep
+    euclidean                             1.673 0.415   0.414
+    gower                                       1.777   1.777
+    u_dep                                               0.210
     u_indep
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + robust (not commensurable)
     euclidean                                                             0.147
     gower                                                                 1.672
@@ -1101,10 +1056,7 @@ summary(bench_small) |>
     u_indep                                                               0.411
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + std (not commensurable)
     euclidean                                                          0.384
     gower                                                              1.765
@@ -1112,21 +1064,7 @@ summary(bench_small) |>
     u_indep                                                            0.095
     matching + robust (not commensurable)                              0.355
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          matching + std (commensurable)
-    euclidean                                                      0.414
-    gower                                                          1.777
-    u_dep                                                          0.210
-    u_indep                                                        0.000
-    matching + robust (not commensurable)                          0.411
-    matching + std (not commensurable)                             0.095
-    matching + std (commensurable)
-    tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + robust (not commensurable)
     euclidean                                                        0.202
     gower                                                            1.652
@@ -1134,10 +1072,7 @@ summary(bench_small) |>
     u_indep                                                          0.472
     matching + robust (not commensurable)                            0.127
     matching + std (not commensurable)                               0.417
-    matching + std (commensurable)                                   0.472
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + std (not commensurable)
     euclidean                                                     0.374
     gower                                                         1.755
@@ -1145,34 +1080,17 @@ summary(bench_small) |>
     u_indep                                                       0.171
     matching + robust (not commensurable)                         0.318
     matching + std (not commensurable)                            0.088
-    matching + std (commensurable)                                0.171
     tvd + robust (not commensurable)                              0.374
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          tvd + std (commensurable)
-    euclidean                                                 0.418
-    gower                                                     1.777
-    u_dep                                                     0.215
-    u_indep                                                   0.012
-    matching + robust (not commensurable)                     0.411
-    matching + std (not commensurable)                        0.093
-    matching + std (commensurable)                            0.012
-    tvd + robust (not commensurable)                          0.472
-    tvd + std (not commensurable)                             0.167
-    tvd + std (commensurable)
 
     mds_congruence:
-                                          euclidean gower u_dep u_indep
-    euclidean                                       0.995 0.973   0.997
-    gower                                                 0.982   0.990
-    u_dep                                                         0.961
+                                          gower u_dep u_indep
+    euclidean                             0.995 0.973   0.997
+    gower                                       0.982   0.990
+    u_dep                                               0.961
     u_indep
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + robust (not commensurable)
     euclidean                                                             0.993
     gower                                                                 0.983
@@ -1180,10 +1098,7 @@ summary(bench_small) |>
     u_indep                                                               0.999
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + std (not commensurable)
     euclidean                                                          0.984
     gower                                                              0.968
@@ -1191,21 +1106,7 @@ summary(bench_small) |>
     u_indep                                                            0.992
     matching + robust (not commensurable)                              0.997
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          matching + std (commensurable)
-    euclidean                                                      0.997
-    gower                                                          0.990
-    u_dep                                                          0.961
-    u_indep                                                        1.000
-    matching + robust (not commensurable)                          0.999
-    matching + std (not commensurable)                             0.992
-    matching + std (commensurable)
-    tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + robust (not commensurable)
     euclidean                                                        0.960
     gower                                                            0.946
@@ -1213,10 +1114,7 @@ summary(bench_small) |>
     u_indep                                                          0.965
     matching + robust (not commensurable)                            0.975
     matching + std (not commensurable)                               0.981
-    matching + std (commensurable)                                   0.965
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + std (not commensurable)
     euclidean                                                     0.960
     gower                                                         0.942
@@ -1224,34 +1122,17 @@ summary(bench_small) |>
     u_indep                                                       0.969
     matching + robust (not commensurable)                         0.979
     matching + std (not commensurable)                            0.987
-    matching + std (commensurable)                                0.969
     tvd + robust (not commensurable)                              0.998
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          tvd + std (commensurable)
-    euclidean                                                 0.997
-    gower                                                     0.991
-    u_dep                                                     0.961
-    u_indep                                                   1.000
-    matching + robust (not commensurable)                     0.998
-    matching + std (not commensurable)                        0.992
-    matching + std (commensurable)                            1.000
-    tvd + robust (not commensurable)                          0.967
-    tvd + std (not commensurable)                             0.969
-    tvd + std (commensurable)
 
     alienation:
-                                          euclidean gower u_dep u_indep
-    euclidean                                       0.098 0.231   0.081
-    gower                                                 0.189   0.141
-    u_dep                                                         0.278
+                                          gower u_dep u_indep
+    euclidean                             0.098 0.231   0.081
+    gower                                       0.189   0.141
+    u_dep                                               0.278
     u_indep
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + robust (not commensurable)
     euclidean                                                             0.115
     gower                                                                 0.184
@@ -1259,10 +1140,7 @@ summary(bench_small) |>
     u_indep                                                               0.054
     matching + robust (not commensurable)
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           matching + std (not commensurable)
     euclidean                                                          0.179
     gower                                                              0.250
@@ -1270,21 +1148,7 @@ summary(bench_small) |>
     u_indep                                                            0.123
     matching + robust (not commensurable)                              0.073
     matching + std (not commensurable)
-    matching + std (commensurable)
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          matching + std (commensurable)
-    euclidean                                                      0.081
-    gower                                                          0.141
-    u_dep                                                          0.278
-    u_indep                                                        0.000
-    matching + robust (not commensurable)                          0.054
-    matching + std (not commensurable)                             0.123
-    matching + std (commensurable)
-    tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + robust (not commensurable)
     euclidean                                                        0.279
     gower                                                            0.325
@@ -1292,10 +1156,7 @@ summary(bench_small) |>
     u_indep                                                          0.260
     matching + robust (not commensurable)                            0.222
     matching + std (not commensurable)                               0.194
-    matching + std (commensurable)                                   0.260
     tvd + robust (not commensurable)
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
                                           tvd + std (not commensurable)
     euclidean                                                     0.280
     gower                                                         0.337
@@ -1303,21 +1164,7 @@ summary(bench_small) |>
     u_indep                                                       0.249
     matching + robust (not commensurable)                         0.204
     matching + std (not commensurable)                            0.159
-    matching + std (commensurable)                                0.249
     tvd + robust (not commensurable)                              0.070
-    tvd + std (not commensurable)
-    tvd + std (commensurable)
-                                          tvd + std (commensurable)
-    euclidean                                                 0.077
-    gower                                                     0.137
-    u_dep                                                     0.276
-    u_indep                                                   0.013
-    matching + robust (not commensurable)                     0.055
-    matching + std (not commensurable)                        0.125
-    matching + std (commensurable)                            0.013
-    tvd + robust (not commensurable)                          0.257
-    tvd + std (not commensurable)                             0.247
-    tvd + std (commensurable)                                      
 
     # A tibble: 10 × 5
        method_1  method_2                           mad relative_distance alienation
@@ -1327,11 +1174,11 @@ summary(bench_small) |>
      3 euclidean u_indep                          2.07              0.414     0.0807
      4 euclidean matching + robust (not commensu… 0.585             0.147     0.115
      5 euclidean matching + std (not commensurab… 1.85              0.384     0.179
-     6 euclidean matching + std (commensurable)   2.07              0.414     0.0807
-     7 euclidean tvd + robust (not commensurable) 0.780             0.202     0.279
-     8 euclidean tvd + std (not commensurable)    1.76              0.374     0.280
-     9 euclidean tvd + std (commensurable)        2.09              0.418     0.0765
-    10 gower     u_dep                            5.66              1.78      0.189 
+     6 euclidean tvd + robust (not commensurable) 0.780             0.202     0.279
+     7 euclidean tvd + std (not commensurable)    1.76              0.374     0.280
+     8 gower     u_dep                            5.66              1.78      0.189
+     9 gower     u_indep                          5.66              1.78      0.141
+    10 gower     matching + robust (not commensu… 3.61              1.67      0.184 
 
 ## 17 Leave-one-variable-out diagnostics
 
@@ -1465,15 +1312,15 @@ specs_preview |>
        preset method_cat    method_num commensurable
        <chr>  <chr>         <chr>      <lgl>
      1 custom additive_symm none       FALSE
-     2 custom additive_symm pc_scores  FALSE
-     3 custom additive_symm pc_scores  TRUE
-     4 custom additive_symm range      FALSE
-     5 custom additive_symm robust     FALSE
-     6 custom additive_symm std        FALSE
-     7 custom additive_symm std        TRUE
+     2 custom additive_symm none       TRUE
+     3 custom additive_symm pc_scores  FALSE
+     4 custom additive_symm pc_scores  TRUE
+     5 custom additive_symm range      FALSE
+     6 custom additive_symm robust     FALSE
+     7 custom additive_symm std        FALSE
      8 custom bhattacharyya none       FALSE
-     9 custom bhattacharyya pc_scores  FALSE
-    10 custom bhattacharyya pc_scores  TRUE         
+     9 custom bhattacharyya none       TRUE
+    10 custom bhattacharyya pc_scores  FALSE        
 
 The same table—or a deliberately chosen subset—can be passed to
 [`benchmark_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/benchmark_mdist.md).
@@ -1485,7 +1332,8 @@ comparison table manageable.
 bench <- benchmark_mdist(
   penguins_small,
   response = species,
-  specs = specs_preview
+  specs = specs_preview,
+  mds = TRUE
 )
 
 bench |>
@@ -1503,15 +1351,15 @@ bench |>
        preset method_cat    method_num commensurable ok    error
        <chr>  <chr>         <chr>      <lgl>         <lgl> <chr>
      1 custom additive_symm none       FALSE         TRUE  <NA>
-     2 custom additive_symm pc_scores  FALSE         TRUE  <NA>
-     3 custom additive_symm pc_scores  TRUE          TRUE  <NA>
-     4 custom additive_symm range      FALSE         TRUE  <NA>
-     5 custom additive_symm robust     FALSE         TRUE  <NA>
-     6 custom additive_symm std        FALSE         TRUE  <NA>
-     7 custom additive_symm std        TRUE          TRUE  <NA>
+     2 custom additive_symm none       TRUE          TRUE  <NA>
+     3 custom additive_symm pc_scores  FALSE         TRUE  <NA>
+     4 custom additive_symm pc_scores  TRUE          TRUE  <NA>
+     5 custom additive_symm range      FALSE         TRUE  <NA>
+     6 custom additive_symm robust     FALSE         TRUE  <NA>
+     7 custom additive_symm std        FALSE         TRUE  <NA>
      8 custom bhattacharyya none       FALSE         TRUE  <NA>
-     9 custom bhattacharyya pc_scores  FALSE         TRUE  <NA>
-    10 custom bhattacharyya pc_scores  TRUE          TRUE  <NA> 
+     9 custom bhattacharyya none       TRUE          TRUE  <NA>
+    10 custom bhattacharyya pc_scores  FALSE         TRUE  <NA> 
 
 ``` r
 
@@ -1534,463 +1382,383 @@ summary(bench) |>
     Pairwise diagnostics (upper triangle; diagonal omitted):
 
     mad:
-                                                  additive_symm + none (not commensurable)
-    additive_symm + none (not commensurable)
+                                                  additive_symm + none (commensurable)
+    additive_symm + none (not commensurable)                                   934.343
+    additive_symm + none (commensurable)
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                            935.915
+    additive_symm + none (commensurable)                                                  1.756
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (commensurable)
     additive_symm + none (not commensurable)                                        934.343
+    additive_symm + none (commensurable)                                              1.295
     additive_symm + pc_scores (not commensurable)                                     1.767
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + range (not commensurable)
     additive_symm + none (not commensurable)                                        938.819
+    additive_symm + none (commensurable)                                              4.476
     additive_symm + pc_scores (not commensurable)                                     2.905
     additive_symm + pc_scores (commensurable)                                         4.476
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + robust (not commensurable)
     additive_symm + none (not commensurable)                                         936.981
+    additive_symm + none (commensurable)                                               2.638
     additive_symm + pc_scores (not commensurable)                                      1.091
     additive_symm + pc_scores (commensurable)                                          2.758
     additive_symm + range (not commensurable)                                          1.839
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + std (not commensurable)
     additive_symm + none (not commensurable)                                      935.269
+    additive_symm + none (commensurable)                                            1.256
     additive_symm + pc_scores (not commensurable)                                   0.885
     additive_symm + pc_scores (commensurable)                                       1.927
     additive_symm + range (not commensurable)                                       3.550
     additive_symm + robust (not commensurable)                                      1.712
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  additive_symm + std (commensurable)
-    additive_symm + none (not commensurable)                                  934.343
-    additive_symm + pc_scores (not commensurable)                               1.756
-    additive_symm + pc_scores (commensurable)                                   1.295
-    additive_symm + range (not commensurable)                                   4.476
-    additive_symm + robust (not commensurable)                                  2.638
-    additive_symm + std (not commensurable)                                     1.256
-    additive_symm + std (commensurable)
-    bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + none (not commensurable)
     additive_symm + none (not commensurable)                                         0.634
+    additive_symm + none (commensurable)                                           934.341
     additive_symm + pc_scores (not commensurable)                                  935.912
     additive_symm + pc_scores (commensurable)                                      934.341
     additive_symm + range (not commensurable)                                      938.816
     additive_symm + robust (not commensurable)                                     936.978
     additive_symm + std (not commensurable)                                        935.266
-    additive_symm + std (commensurable)                                            934.341
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
+                                                  bhattacharyya + none (commensurable)
+    additive_symm + none (not commensurable)                                   934.343
+    additive_symm + none (commensurable)                                         1.228
+    additive_symm + pc_scores (not commensurable)                                1.858
+    additive_symm + pc_scores (commensurable)                                    1.864
+    additive_symm + range (not commensurable)                                    4.483
+    additive_symm + robust (not commensurable)                                   2.666
+    additive_symm + std (not commensurable)                                      1.421
+    bhattacharyya + none (not commensurable)                                   934.340
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                            935.918
+    additive_symm + none (commensurable)                                                  1.948
     additive_symm + pc_scores (not commensurable)                                         0.634
     additive_symm + pc_scores (commensurable)                                             1.999
     additive_symm + range (not commensurable)                                             2.925
     additive_symm + robust (not commensurable)                                            1.356
     additive_symm + std (not commensurable)                                               1.095
-    additive_symm + std (commensurable)                                                   1.948
     bhattacharyya + none (not commensurable)                                            935.915
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  bhattacharyya + pc_scores (commensurable)
-    additive_symm + none (not commensurable)                                        934.343
-    additive_symm + pc_scores (not commensurable)                                     1.903
-    additive_symm + pc_scores (commensurable)                                         1.228
-    additive_symm + range (not commensurable)                                         4.480
-    additive_symm + robust (not commensurable)                                        2.864
-    additive_symm + std (not commensurable)                                           2.067
-    additive_symm + std (commensurable)                                               1.831
-    bhattacharyya + none (not commensurable)                                        934.340
-    bhattacharyya + pc_scores (not commensurable)                                     1.702
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)                                                  1.725
 
     relative_distance:
-                                                  additive_symm + none (not commensurable)
-    additive_symm + none (not commensurable)
+                                                  additive_symm + none (commensurable)
+    additive_symm + none (not commensurable)                                     1.975
+    additive_symm + none (commensurable)
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                              1.981
+    additive_symm + none (commensurable)                                                  0.336
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (commensurable)
     additive_symm + none (not commensurable)                                          1.975
+    additive_symm + none (commensurable)                                              0.215
     additive_symm + pc_scores (not commensurable)                                     0.338
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + range (not commensurable)
     additive_symm + none (not commensurable)                                          1.993
+    additive_symm + none (commensurable)                                              1.184
     additive_symm + pc_scores (not commensurable)                                     0.970
     additive_symm + pc_scores (commensurable)                                         1.184
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + robust (not commensurable)
     additive_symm + none (not commensurable)                                           1.986
+    additive_symm + none (commensurable)                                               0.561
     additive_symm + pc_scores (not commensurable)                                      0.279
     additive_symm + pc_scores (commensurable)                                          0.587
     additive_symm + range (not commensurable)                                          0.747
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + std (not commensurable)
     additive_symm + none (not commensurable)                                        1.978
+    additive_symm + none (commensurable)                                            0.226
     additive_symm + pc_scores (not commensurable)                                   0.186
     additive_symm + pc_scores (commensurable)                                       0.347
     additive_symm + range (not commensurable)                                       1.070
     additive_symm + robust (not commensurable)                                      0.404
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  additive_symm + std (commensurable)
-    additive_symm + none (not commensurable)                                    1.975
-    additive_symm + pc_scores (not commensurable)                               0.336
-    additive_symm + pc_scores (commensurable)                                   0.215
-    additive_symm + range (not commensurable)                                   1.184
-    additive_symm + robust (not commensurable)                                  0.561
-    additive_symm + std (not commensurable)                                     0.226
-    additive_symm + std (commensurable)
-    bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + none (not commensurable)
     additive_symm + none (not commensurable)                                         0.001
+    additive_symm + none (commensurable)                                             1.975
     additive_symm + pc_scores (not commensurable)                                    1.981
     additive_symm + pc_scores (commensurable)                                        1.975
     additive_symm + range (not commensurable)                                        1.993
     additive_symm + robust (not commensurable)                                       1.986
     additive_symm + std (not commensurable)                                          1.978
-    additive_symm + std (commensurable)                                              1.975
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
+                                                  bhattacharyya + none (commensurable)
+    additive_symm + none (not commensurable)                                     1.975
+    additive_symm + none (commensurable)                                         0.204
+    additive_symm + pc_scores (not commensurable)                                0.355
+    additive_symm + pc_scores (commensurable)                                    0.310
+    additive_symm + range (not commensurable)                                    1.186
+    additive_symm + robust (not commensurable)                                   0.567
+    additive_symm + std (not commensurable)                                      0.256
+    bhattacharyya + none (not commensurable)                                     1.975
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                              1.981
+    additive_symm + none (commensurable)                                                  0.372
     additive_symm + pc_scores (not commensurable)                                         0.143
     additive_symm + pc_scores (commensurable)                                             0.382
     additive_symm + range (not commensurable)                                             0.978
     additive_symm + robust (not commensurable)                                            0.347
     additive_symm + std (not commensurable)                                               0.230
-    additive_symm + std (commensurable)                                                   0.372
     bhattacharyya + none (not commensurable)                                              1.981
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  bhattacharyya + pc_scores (commensurable)
-    additive_symm + none (not commensurable)                                          1.975
-    additive_symm + pc_scores (not commensurable)                                     0.364
-    additive_symm + pc_scores (commensurable)                                         0.204
-    additive_symm + range (not commensurable)                                         1.185
-    additive_symm + robust (not commensurable)                                        0.609
-    additive_symm + std (not commensurable)                                           0.372
-    additive_symm + std (commensurable)                                               0.304
-    bhattacharyya + none (not commensurable)                                          1.975
-    bhattacharyya + pc_scores (not commensurable)                                     0.325
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)                                                  0.330
 
     mds_congruence:
-                                                  additive_symm + none (not commensurable)
-    additive_symm + none (not commensurable)
+                                                  additive_symm + none (commensurable)
+    additive_symm + none (not commensurable)                                     0.881
+    additive_symm + none (commensurable)
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                              0.887
+    additive_symm + none (commensurable)                                                  0.976
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (commensurable)
     additive_symm + none (not commensurable)                                          0.811
+    additive_symm + none (commensurable)                                              0.974
     additive_symm + pc_scores (not commensurable)                                     0.943
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + range (not commensurable)
     additive_symm + none (not commensurable)                                          0.817
+    additive_symm + none (commensurable)                                              0.955
     additive_symm + pc_scores (not commensurable)                                     0.947
     additive_symm + pc_scores (commensurable)                                         0.935
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + robust (not commensurable)
     additive_symm + none (not commensurable)                                           0.897
+    additive_symm + none (commensurable)                                               0.976
     additive_symm + pc_scores (not commensurable)                                      0.984
     additive_symm + pc_scores (commensurable)                                          0.923
     additive_symm + range (not commensurable)                                          0.970
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + std (not commensurable)
     additive_symm + none (not commensurable)                                        0.914
+    additive_symm + none (commensurable)                                            0.968
     additive_symm + pc_scores (not commensurable)                                   0.983
     additive_symm + pc_scores (commensurable)                                       0.902
     additive_symm + range (not commensurable)                                       0.938
     additive_symm + robust (not commensurable)                                      0.994
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  additive_symm + std (commensurable)
-    additive_symm + none (not commensurable)                                    0.881
-    additive_symm + pc_scores (not commensurable)                               0.976
-    additive_symm + pc_scores (commensurable)                                   0.974
-    additive_symm + range (not commensurable)                                   0.955
-    additive_symm + robust (not commensurable)                                  0.976
-    additive_symm + std (not commensurable)                                     0.968
-    additive_symm + std (commensurable)
-    bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + none (not commensurable)
     additive_symm + none (not commensurable)                                         1.000
+    additive_symm + none (commensurable)                                             0.881
     additive_symm + pc_scores (not commensurable)                                    0.887
     additive_symm + pc_scores (commensurable)                                        0.810
     additive_symm + range (not commensurable)                                        0.817
     additive_symm + robust (not commensurable)                                       0.897
     additive_symm + std (not commensurable)                                          0.914
-    additive_symm + std (commensurable)                                              0.881
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
+                                                  bhattacharyya + none (commensurable)
+    additive_symm + none (not commensurable)                                     0.916
+    additive_symm + none (commensurable)                                         0.957
+    additive_symm + pc_scores (not commensurable)                                0.950
+    additive_symm + pc_scores (commensurable)                                    0.910
+    additive_symm + range (not commensurable)                                    0.868
+    additive_symm + robust (not commensurable)                                   0.938
+    additive_symm + std (not commensurable)                                      0.955
+    bhattacharyya + none (not commensurable)                                     0.917
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                              0.905
+    additive_symm + none (commensurable)                                                  0.927
     additive_symm + pc_scores (not commensurable)                                         0.964
     additive_symm + pc_scores (commensurable)                                             0.870
     additive_symm + range (not commensurable)                                             0.876
     additive_symm + robust (not commensurable)                                            0.948
     additive_symm + std (not commensurable)                                               0.966
-    additive_symm + std (commensurable)                                                   0.927
     bhattacharyya + none (not commensurable)                                              0.905
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  bhattacharyya + pc_scores (commensurable)
-    additive_symm + none (not commensurable)                                          0.856
-    additive_symm + pc_scores (not commensurable)                                     0.907
-    additive_symm + pc_scores (commensurable)                                         0.923
-    additive_symm + range (not commensurable)                                         0.827
-    additive_symm + robust (not commensurable)                                        0.872
-    additive_symm + std (not commensurable)                                           0.881
-    additive_symm + std (commensurable)                                               0.919
-    bhattacharyya + none (not commensurable)                                          0.856
-    bhattacharyya + pc_scores (not commensurable)                                     0.928
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)                                                  0.967
 
     alienation:
-                                                  additive_symm + none (not commensurable)
-    additive_symm + none (not commensurable)
+                                                  additive_symm + none (commensurable)
+    additive_symm + none (not commensurable)                                     0.473
+    additive_symm + none (commensurable)
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                              0.461
+    additive_symm + none (commensurable)                                                  0.216
     additive_symm + pc_scores (not commensurable)
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + pc_scores (commensurable)
     additive_symm + none (not commensurable)                                          0.586
+    additive_symm + none (commensurable)                                              0.226
     additive_symm + pc_scores (not commensurable)                                     0.333
     additive_symm + pc_scores (commensurable)
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + range (not commensurable)
     additive_symm + none (not commensurable)                                          0.577
+    additive_symm + none (commensurable)                                              0.295
     additive_symm + pc_scores (not commensurable)                                     0.321
     additive_symm + pc_scores (commensurable)                                         0.355
     additive_symm + range (not commensurable)
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + robust (not commensurable)
     additive_symm + none (not commensurable)                                           0.441
+    additive_symm + none (commensurable)                                               0.217
     additive_symm + pc_scores (not commensurable)                                      0.178
     additive_symm + pc_scores (commensurable)                                          0.385
     additive_symm + range (not commensurable)                                          0.245
     additive_symm + robust (not commensurable)
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   additive_symm + std (not commensurable)
     additive_symm + none (not commensurable)                                        0.406
+    additive_symm + none (commensurable)                                            0.252
     additive_symm + pc_scores (not commensurable)                                   0.182
     additive_symm + pc_scores (commensurable)                                       0.431
     additive_symm + range (not commensurable)                                       0.346
     additive_symm + robust (not commensurable)                                      0.111
     additive_symm + std (not commensurable)
-    additive_symm + std (commensurable)
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  additive_symm + std (commensurable)
-    additive_symm + none (not commensurable)                                    0.473
-    additive_symm + pc_scores (not commensurable)                               0.216
-    additive_symm + pc_scores (commensurable)                                   0.226
-    additive_symm + range (not commensurable)                                   0.295
-    additive_symm + robust (not commensurable)                                  0.217
-    additive_symm + std (not commensurable)                                     0.252
-    additive_symm + std (commensurable)
-    bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + none (not commensurable)
     additive_symm + none (not commensurable)                                         0.001
+    additive_symm + none (commensurable)                                             0.473
     additive_symm + pc_scores (not commensurable)                                    0.461
     additive_symm + pc_scores (commensurable)                                        0.586
     additive_symm + range (not commensurable)                                        0.577
     additive_symm + robust (not commensurable)                                       0.442
     additive_symm + std (not commensurable)                                          0.406
-    additive_symm + std (commensurable)                                              0.473
     bhattacharyya + none (not commensurable)
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
+    bhattacharyya + none (commensurable)
+                                                  bhattacharyya + none (commensurable)
+    additive_symm + none (not commensurable)                                     0.400
+    additive_symm + none (commensurable)                                         0.290
+    additive_symm + pc_scores (not commensurable)                                0.314
+    additive_symm + pc_scores (commensurable)                                    0.414
+    additive_symm + range (not commensurable)                                    0.496
+    additive_symm + robust (not commensurable)                                   0.345
+    additive_symm + std (not commensurable)                                      0.298
+    bhattacharyya + none (not commensurable)                                     0.400
+    bhattacharyya + none (commensurable)
                                                   bhattacharyya + pc_scores (not commensurable)
     additive_symm + none (not commensurable)                                              0.425
+    additive_symm + none (commensurable)                                                  0.375
     additive_symm + pc_scores (not commensurable)                                         0.265
     additive_symm + pc_scores (commensurable)                                             0.494
     additive_symm + range (not commensurable)                                             0.482
     additive_symm + robust (not commensurable)                                            0.318
     additive_symm + std (not commensurable)                                               0.259
-    additive_symm + std (commensurable)                                                   0.375
     bhattacharyya + none (not commensurable)                                              0.425
-    bhattacharyya + pc_scores (not commensurable)
-    bhattacharyya + pc_scores (commensurable)
-                                                  bhattacharyya + pc_scores (commensurable)
-    additive_symm + none (not commensurable)                                          0.518
-    additive_symm + pc_scores (not commensurable)                                     0.420
-    additive_symm + pc_scores (commensurable)                                         0.385
-    additive_symm + range (not commensurable)                                         0.563
-    additive_symm + robust (not commensurable)                                        0.490
-    additive_symm + std (not commensurable)                                           0.473
-    additive_symm + std (commensurable)                                               0.395
-    bhattacharyya + none (not commensurable)                                          0.517
-    bhattacharyya + pc_scores (not commensurable)                                     0.372
-    bhattacharyya + pc_scores (commensurable)                                              
+    bhattacharyya + none (commensurable)                                                  0.254
 
     # A tibble: 10 × 4
        method_1                                method_2 relative_distance alienation
        <chr>                                   <chr>                <dbl>      <dbl>
-     1 additive_symm + none (not commensurabl… additiv…          1.98        0.461
-     2 additive_symm + none (not commensurabl… additiv…          1.97        0.586
-     3 additive_symm + none (not commensurabl… additiv…          1.99        0.577
-     4 additive_symm + none (not commensurabl… additiv…          1.99        0.441
-     5 additive_symm + none (not commensurabl… additiv…          1.98        0.406
-     6 additive_symm + none (not commensurabl… additiv…          1.97        0.473
+     1 additive_symm + none (not commensurabl… additiv…          1.97        0.473
+     2 additive_symm + none (not commensurabl… additiv…          1.98        0.461
+     3 additive_symm + none (not commensurabl… additiv…          1.97        0.586
+     4 additive_symm + none (not commensurabl… additiv…          1.99        0.577
+     5 additive_symm + none (not commensurabl… additiv…          1.99        0.441
+     6 additive_symm + none (not commensurabl… additiv…          1.98        0.406
      7 additive_symm + none (not commensurabl… bhattac…          0.000674    0.00108
-     8 additive_symm + none (not commensurabl… bhattac…          1.98        0.425
-     9 additive_symm + none (not commensurabl… bhattac…          1.97        0.518
-    10 additive_symm + pc_scores (not commens… additiv…          0.338       0.333  
+     8 additive_symm + none (not commensurabl… bhattac…          1.97        0.400
+     9 additive_symm + none (not commensurabl… bhattac…          1.98        0.425
+    10 additive_symm + none (commensurable)    additiv…          0.336       0.216  

@@ -66,7 +66,9 @@ prediction and clustering models that operate on dissimilarity matrices.</p>
 <span>  train_predictors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  preprocessor <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  skip <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  id <span class="op">=</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/rand_id.html" class="external-link">rand_id</a></span><span class="op">(</span><span class="st">"mdist"</span><span class="op">)</span></span>
+<span>  id <span class="op">=</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/rand_id.html" class="external-link">rand_id</a></span><span class="op">(</span><span class="st">"mdist"</span><span class="op">)</span>,</span>
+<span>  block_comm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  comm_eps <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -130,15 +132,15 @@ preprocessing. Supported values are `"none"` for no preprocessing,
 `"std"` for standard-deviation scaling, `"range"` for range scaling,
 `"robust"` for inter-quartile-range-based scaling, and `"pc_scores"` for
 principal-component score scaling. With `preset = "custom"`, `NULL`
-defaults to `"none"`. With `preset = "euclidean"`, the default is `"std"`;
-when all predictors selected by the step are numeric, an explicitly
-supplied value can override that default.</p></dd>
+defaults to `"none"`. Named presets choose their own preprocessing:
+`"u_indep"` and `"u_mix"` use `"none"`, while `"euclidean"` and `"hl"`
+use `"std"`. With `preset = "euclidean"` and all selected predictors
+numeric, an explicitly supplied value can override the preset's default.</p></dd>
 
 
 <dt id="arg-commensurable">commensurable<a class="anchor" aria-label="anchor" href="#arg-commensurable"></a></dt>
-<dd><p>Logical. If `TRUE`, dissimilarities are scaled so that
-the average contribution of each variable to the overall distance is equal
-to 1, when supported by the selected distance specification.</p></dd>
+<dd><p>Logical. If `TRUE`, request equal mean contributions
+for variables with positive training means, where supported.</p></dd>
 
 
 <dt id="arg-ncomp">ncomp<a class="anchor" aria-label="anchor" href="#arg-ncomp"></a></dt>
@@ -180,6 +182,20 @@ should be skipped when baking new data.</p></dd>
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
 <dd><p>Character string. Unique step identifier.</p></dd>
+
+
+<dt id="arg-block-comm">block_comm<a class="anchor" aria-label="anchor" href="#arg-block-comm"></a></dt>
+<dd><p>Logical, default `FALSE`. Passed to [mdist()]. With
+`method_num = "pc_scores"` and `commensurable = TRUE`, `TRUE` whitens
+the retained PCs and commensurates their complete numerical Manhattan
+distance as one block. Categorical contributions remain variable-wise.</p></dd>
+
+
+<dt id="arg-comm-eps">comm_eps<a class="anchor" aria-label="anchor" href="#arg-comm-eps"></a></dt>
+<dd><p>Optional positive lower bound for variable-wise training
+means, passed to [mdist()]. Defaults to `NULL` (no lower bound). A
+variable below the bound contributes less than 1 on average. The bound
+does not apply to a jointly scaled numerical block.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -223,36 +239,36 @@ such as [pam_dist()] or [spectral_dist()].</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"palmerpenguins"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"penguins"</span>, package <span class="op">=</span> <span class="st">"palmerpenguins"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">penguins_small</span> <span class="op">&lt;-</span> <span class="fu">palmerpenguins</span><span class="fu">::</span><span class="va"><a href="https://allisonhorst.github.io/palmerpenguins/reference/penguins.html" class="external-link">penguins</a></span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>    <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">penguins_small</span> <span class="op">&lt;-</span> <span class="fu">palmerpenguins</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/palmerpenguins/man/penguins.html" class="external-link">penguins</a></span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>    <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/dplyr/man/select.html" class="external-link">select</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      <span class="va">species</span>, <span class="va">bill_length_mm</span>, <span class="va">bill_depth_mm</span>, <span class="va">flipper_length_mm</span>,</span></span>
 <span class="r-in"><span>      <span class="va">body_mass_g</span>, <span class="va">island</span>, <span class="va">sex</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/drop_na.html" class="external-link">drop_na</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tidyr/man/drop_na.html" class="external-link">drop_na</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Distance-to-training representation for prediction workflows</span></span></span>
-<span class="r-in"><span>  <span class="va">rec</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/recipe.html" class="external-link">recipe</a></span><span class="op">(</span><span class="va">species</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="va">rec</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/recipe.html" class="external-link">recipe</a></span><span class="op">(</span><span class="va">species</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>    <span class="fu">step_mdist</span><span class="op">(</span></span></span>
-<span class="r-in"><span>      <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/has_role.html" class="external-link">all_predictors</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>      <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/has_role.html" class="external-link">all_predictors</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>      preset <span class="op">=</span> <span class="st">"gower"</span>,</span></span>
 <span class="r-in"><span>      output <span class="op">=</span> <span class="st">"distance_to_training"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">rec_prep</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">prep</a></span><span class="op">(</span><span class="va">rec</span>, training <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">baked</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">rec_prep</span>, new_data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">rec_prep</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/prep.html" class="external-link">prep</a></span><span class="op">(</span><span class="va">rec</span>, training <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">baked</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">rec_prep</span>, new_data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">baked</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice_head</a></span><span class="op">(</span>n<span class="op">=</span><span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">baked</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/dplyr/man/slice.html" class="external-link">slice_head</a></span><span class="op">(</span>n<span class="op">=</span><span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Pairwise representation for clustering workflows</span></span></span>
-<span class="r-in"><span>  <span class="va">rec_pairwise</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/recipe.html" class="external-link">recipe</a></span><span class="op">(</span><span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="va">rec_pairwise</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/recipe.html" class="external-link">recipe</a></span><span class="op">(</span><span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>    <span class="fu">step_mdist</span><span class="op">(</span></span></span>
-<span class="r-in"><span>      <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/has_role.html" class="external-link">all_predictors</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>      <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/has_role.html" class="external-link">all_predictors</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>      preset <span class="op">=</span> <span class="st">"gower"</span>,</span></span>
 <span class="r-in"><span>      output <span class="op">=</span> <span class="st">"pairwise"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">rec_pairwise_prep</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">prep</a></span><span class="op">(</span><span class="va">rec_pairwise</span>, training <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">pairwise_dist</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">rec_pairwise_prep</span>, new_data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">rec_pairwise_prep</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/prep.html" class="external-link">prep</a></span><span class="op">(</span><span class="va">rec_pairwise</span>, training <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">pairwise_dist</span> <span class="op">&lt;-</span> <span class="fu">recipes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/recipes/man/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">rec_pairwise_prep</span>, new_data <span class="op">=</span> <span class="va">penguins_small</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="va">pairwise_dist</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>

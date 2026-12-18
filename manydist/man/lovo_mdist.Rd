@@ -93,7 +93,7 @@ The returned object contains several LOVO diagnostics. The main distance
 contribution is measured by the mean absolute difference between the full
 dissimilarity matrix and each leave-one-variable-out matrix
 (`mad_importance`). The normalized version is stored as
-`relative_distance`.
+`relative_distance`, obtained by dividing each MAD by the sum across variables.
 
 If `mds = TRUE`, the function also compares classical multidimensional
 scaling configurations computed from the full and leave-one-variable-out

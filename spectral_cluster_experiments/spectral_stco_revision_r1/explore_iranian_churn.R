@@ -163,6 +163,8 @@ diagnostics <- list(
   } else {
     NA_real_
   },
+  relative_increment = mean(as.dist(fit$components$interaction_added)) /
+    mean(as.dist(fit$distance_no_interaction)),
   neighbourhood_overlap = r1rd_knn_overlap(
     fit$distance_no_interaction, fit$distance,
     analysis_parameters$distance$prop_nn

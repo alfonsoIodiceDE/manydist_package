@@ -1,6 +1,6 @@
 ndist = function (x, validate_x = NULL, commensurable = FALSE, method = "manhattan",
                   sig = NULL, scaling = "none", ncomp = ncol(x), threshold = NULL,
-                  weights = rep(1, ncol(x)))
+                  weights = rep(1, ncol(x)), comm_eps = NULL)
 {
 
 
@@ -89,7 +89,7 @@ ndist = function (x, validate_x = NULL, commensurable = FALSE, method = "manhatt
           b_v_d = daisy(data.frame(x), metric = method,
                         warnBin = FALSE) %>% as.matrix()
           b_v_d = b_v_d / .commensurability_denominator(
-            .mean_absolute_training_distance(x)
+            .mean_absolute_training_distance(x), comm_eps
           )
           return(b_v_d)
         })
@@ -107,7 +107,7 @@ ndist = function (x, validate_x = NULL, commensurable = FALSE, method = "manhatt
             b_v_d <- abs(outer(xnew, x, "-"))
 
             b_v_d / .commensurability_denominator(
-              .mean_absolute_training_distance(x)
+              .mean_absolute_training_distance(x), comm_eps
             )
           }
         )

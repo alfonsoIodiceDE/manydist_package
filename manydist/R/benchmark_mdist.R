@@ -32,17 +32,20 @@
   make.unique(labels, sep = " #")
 }
 
-.empty_benchmark_comparisons <- function(cluster_methods = character()) {
+.empty_benchmark_comparisons <- function(cluster_methods = character(), mds = FALSE) {
   out <- tibble::tibble(
     method_1_id = integer(),
     method_2_id = integer(),
     method_1 = character(),
     method_2 = character(),
     mad = double(),
-    relative_distance = double(),
-    mds_congruence = double(),
-    alienation = double()
+    relative_distance = double()
   )
+
+  if (mds) {
+    out$mds_congruence <- double()
+    out$alienation <- double()
+  }
 
   for (method in cluster_methods) {
     out[[paste0("ari_", method)]] <- double()
@@ -84,11 +87,13 @@
     cluster_methods,
     hclust_method,
     spectral_sigma,
-    spectral_nstart
+    spectral_nstart,
+    mds = FALSE
 ) {
   if (length(successful_rows) < 2L) {
     return(.empty_benchmark_comparisons(
-      if (is.null(cluster_k)) character() else cluster_methods
+      if (is.null(cluster_k)) character() else cluster_methods,
+      mds = mds
     ))
   }
 
@@ -117,7 +122,9 @@
     matrices,
     function(D) as.numeric(stats::as.dist(D))
   )
-  mds_configurations <- lapply(matrices, .benchmark_mds, dims = dims)
+  if (mds) {
+    mds_configurations <- lapply(matrices, .benchmark_mds, dims = dims)
+  }
 
   pairs <- utils::combn(seq_along(successful_rows), 2L)
 
@@ -157,30 +164,32 @@
     numeric(1)
   )
 
-  mds_congruence <- vapply(
-    seq_len(ncol(pairs)),
-    function(i) {
-      first <- mds_configurations[[pairs[1L, i]]]
-      second <- mds_configurations[[pairs[2L, i]]]
+  if (mds) {
+    mds_congruence <- vapply(
+      seq_len(ncol(pairs)),
+      function(i) {
+        first <- mds_configurations[[pairs[1L, i]]]
+        second <- mds_configurations[[pairs[2L, i]]]
 
-      if (inherits(first, "error") || inherits(second, "error")) {
-        return(NA_real_)
-      }
+        if (inherits(first, "error") || inherits(second, "error")) {
+          return(NA_real_)
+        }
 
-      value <- congruence_coeff(first, second)
-      if (is.finite(value)) value else NA_real_
-    },
-    numeric(1)
-  )
+        value <- congruence_coeff(first, second)
+        if (is.finite(value)) value else NA_real_
+      },
+      numeric(1)
+    )
 
-  alienation <- vapply(
-    mds_congruence,
-    function(value) {
-      if (is.na(value)) return(NA_real_)
-      sqrt(max(0, 1 - value^2))
-    },
-    numeric(1)
-  )
+    alienation <- vapply(
+      mds_congruence,
+      function(value) {
+        if (is.na(value)) return(NA_real_)
+        sqrt(max(0, 1 - value^2))
+      },
+      numeric(1)
+    )
+  }
 
   comparisons <- tibble::tibble(
     method_1_id = successful_rows[pairs[1L, ]],
@@ -188,10 +197,13 @@
     method_1 = labels[successful_rows[pairs[1L, ]]],
     method_2 = labels[successful_rows[pairs[2L, ]]],
     mad = mad,
-    relative_distance = relative_distance,
-    mds_congruence = mds_congruence,
-    alienation = alienation
+    relative_distance = relative_distance
   )
+
+  if (mds) {
+    comparisons$mds_congruence <- mds_congruence
+    comparisons$alienation <- alienation
+  }
 
   if (is.null(cluster_k)) {
     return(comparisons)
@@ -242,7 +254,7 @@
 #' Applies [mdist()] repeatedly over a tibble of distance-method
 #' specifications, typically generated with [all_dist_method_specs()]. It then
 #' compares every pair of successful distance specifications using distance,
-#' configuration, and optional clustering diagnostics.
+#' optional MDS configuration, and optional clustering diagnostics.
 #'
 #' Each row of `specs` is interpreted as one valid `mdist()` configuration.
 #' Preset-based and custom specifications are both supported.
@@ -258,10 +270,21 @@
 #'   `preset`, `method_cat`, `method_num`, and `commensurable`. An optional
 #'   logical `block_comm` column selects numerical-block commensurability for
 #'   custom specifications; if the column is omitted, it defaults to `FALSE`.
-#'   An optional
-#'   `label` column supplies display labels for comparisons and plots.
+#'   An optional numeric `comm_eps` column sets the variable-wise lower bound
+#'   for [mdist()] by row, with `NA` for no lower bound. An optional `label`
+#'   column supplies display labels for comparisons and plots.
+#'   A table can be written directly or obtained by converting the named list
+#'   used for [compare_lovo_mdist()] with
+#'   `all_dist_method_specs(methods = variants)`. In that interface each list
+#'   element becomes one candidate. Names supply labels when present; unnamed
+#'   custom entries receive compact `custom_1`, `custom_2`, ... labels, while
+#'   unnamed presets use their preset names. The full settings remain in the table.
 #' @param dims Integer. Number of dimensions used by classical multidimensional
-#'   scaling when computing congruence and alienation coefficients.
+#'   scaling when `mds = TRUE`. Ignored, with a warning if explicitly supplied,
+#'   when `mds = FALSE`.
+#' @param mds Logical. Compute MDS-based congruence and alienation comparisons?
+#'   The default, `FALSE`, skips MDS entirely, as in [lovo_mdist()]. Set `TRUE`
+#'   to compare classical MDS configurations with `dims` dimensions.
 #' @param cluster_k Optional integer. Number of clusters used for pairwise
 #'   adjusted Rand indices. If `NULL`, no clustering is performed.
 #' @param cluster_methods Character vector specifying the clustering methods
@@ -304,9 +327,12 @@
 #'   \frac{2\,\mathrm{mean}(|d_a-d_b|)}
 #'        {\mathrm{mean}(|d_a|)+\mathrm{mean}(|d_b|)}.
 #' }
-#' Classical multidimensional scaling configurations are compared using
+#' With `mds = TRUE`, classical multidimensional scaling configurations are compared using
 #' [congruence_coeff()]. The corresponding alienation coefficient is
-#' \eqn{\sqrt{1-c^2}}.
+#' \eqn{\sqrt{1-c^2}}. With `mds = FALSE`, no MDS fitting is performed and
+#' `mds_congruence` and `alienation` are absent from the comparisons, summaries,
+#' and available plot metrics. Clustering diagnostics are controlled independently
+#' through `cluster_k`.
 #'
 #' When `cluster_k` is supplied, each requested clustering method is applied
 #' once to every successful distance specification. Partitions produced by the
@@ -332,7 +358,8 @@
 #'   res <- benchmark_mdist(
 #'     penguins_small,
 #'     response = species,
-#'     specs = specs
+#'     specs = specs,
+#'     mds = TRUE
 #'   )
 #'
 #'   res
@@ -350,7 +377,8 @@ benchmark_mdist <- function(
     cluster_methods = c("pam", "hclust", "spectral"),
     hclust_method = "average",
     spectral_sigma = NULL,
-    spectral_nstart = 50
+    spectral_nstart = 50,
+    mds = FALSE
 ) {
   x <- tibble::as_tibble(x)
   specs <- tibble::as_tibble(specs)
@@ -377,15 +405,22 @@ benchmark_mdist <- function(
          call. = FALSE)
   }
 
-  if (!is.numeric(dims) || length(dims) != 1L || is.na(dims) ||
-      dims != as.integer(dims) || dims < 1L ||
-      dims >= nrow(x)) {
-    stop(
-      "`dims` must be a single integer between 1 and nrow(x) - 1.",
-      call. = FALSE
-    )
+  if (!is.logical(mds) || length(mds) != 1L || is.na(mds)) {
+    stop("`mds` must be a single TRUE/FALSE value.", call. = FALSE)
   }
-  dims <- as.integer(dims)
+  if (mds) {
+    if (!is.numeric(dims) || length(dims) != 1L || !is.finite(dims) ||
+        dims != floor(dims) || dims < 1L || dims >= nrow(x)) {
+      stop("`dims` must be a single integer between 1 and nrow(x) - 1.",
+           call. = FALSE)
+    }
+    dims <- as.integer(dims)
+  } else {
+    if (!missing(dims)) {
+      warning("`dims` is ignored when `mds = FALSE`.", call. = FALSE)
+    }
+    dims <- NULL
+  }
 
   cluster_methods <- unique(cluster_methods)
   valid_methods <- c("pam", "hclust", "spectral")
@@ -441,21 +476,25 @@ benchmark_mdist <- function(
 
   calculation_specs <- specs[needed]
   calculation_specs$block_comm <- specs[["block_comm"]] %||% rep(FALSE, nrow(specs))
+  calculation_specs$comm_eps <- specs[["comm_eps"]] %||% rep(NA_real_, nrow(specs))
   results <- purrr::pmap(
     calculation_specs,
-    function(preset, method_cat, method_num, commensurable, block_comm) {
+    function(preset, method_cat, method_num, commensurable, block_comm, comm_eps) {
       tryCatch(
         {
+          if (is.na(comm_eps) && !is.nan(comm_eps)) comm_eps <- NULL
           if (!identical(preset, "custom")) {
             if (is.null(response_name)) {
               mdist(
                 x = x,
+                comm_eps = comm_eps,
                 preset = preset
               )
             } else {
               mdist(
                 x = x,
                 response = response_name,
+                comm_eps = comm_eps,
                 preset = preset
               )
             }
@@ -467,6 +506,7 @@ benchmark_mdist <- function(
                 method_cat = method_cat,
                 method_num = method_num,
                 block_comm = block_comm,
+                comm_eps = comm_eps,
                 commensurable = commensurable
               )
             } else {
@@ -477,6 +517,7 @@ benchmark_mdist <- function(
                 method_cat = method_cat,
                 method_num = method_num,
                 block_comm = block_comm,
+                comm_eps = comm_eps,
                 commensurable = commensurable
               )
             }
@@ -504,6 +545,7 @@ benchmark_mdist <- function(
     results = results,
     successful_rows = successful_rows,
     labels = labels,
+    mds = mds,
     dims = dims,
     cluster_k = cluster_k,
     cluster_methods = cluster_methods,
@@ -515,6 +557,7 @@ benchmark_mdist <- function(
   attr(out, "comparisons") <- comparisons
   attr(out, "method_labels") <- labels
   attr(out, "benchmark_parameters") <- list(
+    mds = mds,
     dims = dims,
     cluster_k = cluster_k,
     cluster_methods = if (is.null(cluster_k)) character() else cluster_methods,
@@ -564,6 +607,10 @@ print.MDistBenchmark <- function(x, ..., n = 10L, width = NULL) {
   cat("  successful     : ", n_successful, "\n", sep = "")
   cat("  failed         : ", n_failed, "\n", sep = "")
   cat("  comparisons    : ", n_comparisons, "\n", sep = "")
+  has_mds <- isTRUE(params$mds) ||
+    (is.null(params$mds) && "mds_congruence" %in% names(comparisons))
+  cat("  MDS diagnostics: ", if (has_mds) paste0(params$dims, " dimensions") else "not computed",
+      "\n", sep = "")
   cat("  clustering     : ", clustering, "\n\n", sep = "")
 
   methods <- tibble::tibble(
@@ -600,22 +647,29 @@ print.MDistBenchmark <- function(x, ..., n = 10L, width = NULL) {
 #'
 #' Displays the pairwise diagnostics already computed by [benchmark_mdist()],
 #' without refitting distances or recomputing diagnostics.
+#' The structurally empty first column and final row of each upper-triangular
+#' display are omitted. The first method remains a row, the final method remains
+#' a column, and no pairwise results are removed.
 #'
 #' @param object An object returned by [benchmark_mdist()].
 #' @param metric Character vector selecting diagnostics to display. `NULL`
 #'   (the default) displays all available diagnostics. Choices include `"mad"`,
 #'   `"relative_distance"`, `"mds_congruence"`, `"alienation"`, and available
 #'   ARI columns such as `"ari_pam"`. `"ari"` selects all available ARI columns.
+#'   MDS metrics are available only if the benchmark used `mds = TRUE`.
 #' @param digits Number of decimal places in the displayed tables.
 #' @param ... Additional arguments passed to the matrix print method.
 #' @param n Maximum number of methods to display in each table. The default,
 #'   `Inf`, displays every successful method. The returned tibble is not limited.
+#'   The count includes both endpoint methods: the first appears only as a row,
+#'   and the final method only as a column.
+#'   With `n = 1`, no off-diagonal table can be displayed.
 #' @param width Width of the printed output; `NULL` uses the default width.
 #'
 #' @return Invisibly returns the complete tibble with one row per unique pair
 #'   of successful specifications, regardless of `metric`, `digits`, or `n`.
 #'   Columns include the method labels, MAD, symmetric relative distance,
-#'   MDS congruence, alienation, and any requested clustering ARIs.
+#'   MDS congruence and alienation when requested, and any requested clustering ARIs.
 #'   If fewer than two specifications succeed, the tibble has zero rows.
 #'
 #' @examples
@@ -648,6 +702,9 @@ summary.MDistBenchmark <- function(object, metric = NULL, digits = 3L,
                      use.names = FALSE)
   }
   unknown <- setdiff(metric, available)
+  if (any(unknown %in% c("mds_congruence", "alienation"))) {
+    stop("MDS diagnostics were not computed. Re-run with `mds = TRUE`.", call. = FALSE)
+  }
   if (length(unknown)) {
     stop("Unknown benchmark metric: ", paste(unknown, collapse = ", "),
          ". Available metrics: ", paste(available, collapse = ", "),
@@ -685,17 +742,22 @@ summary.MDistBenchmark <- function(object, metric = NULL, digits = 3L,
     labels <- attr(object, "method_labels")[ids]
     shown <- seq_len(min(length(ids), n))
     cat("Pairwise diagnostics (upper triangle; diagonal omitted):\n")
-    for (measure in metric) {
-      table <- matrix("", length(ids), length(ids),
-                      dimnames = list(labels, labels))
-      row <- match(comparisons$method_1_id, ids)
-      column <- match(comparisons$method_2_id, ids)
-      values <- comparisons[[measure]]
-      cells <- ifelse(is.na(values), "NA", formatC(values, format = "f",
-                                                   digits = digits))
-      table[cbind(pmin(row, column), pmax(row, column))] <- cells
-      cat("\n", measure, ":\n", sep = "")
-      print(noquote(table[shown, shown, drop = FALSE]), ..., right = TRUE)
+    if (length(shown) < 2L) {
+      cat("At least two methods must be displayed for a pairwise table; use n >= 2.\n")
+    } else {
+      for (measure in metric) {
+        table <- matrix("", length(ids), length(ids),
+                        dimnames = list(labels, labels))
+        row <- match(comparisons$method_1_id, ids)
+        column <- match(comparisons$method_2_id, ids)
+        values <- comparisons[[measure]]
+        cells <- ifelse(is.na(values), "NA", formatC(values, format = "f",
+                                                     digits = digits))
+        table[cbind(pmin(row, column), pmax(row, column))] <- cells
+        cat("\n", measure, ":\n", sep = "")
+        print(noquote(table[utils::head(shown, -1L), utils::tail(shown, -1L), drop = FALSE]),
+              ..., right = TRUE)
+      }
     }
     if (length(shown) < length(ids)) {
       cat("\nShowing ", length(shown), " of ", length(ids),
@@ -718,11 +780,16 @@ summary.MDistBenchmark <- function(object, metric = NULL, digits = 3L,
 #' Self-comparisons on the main diagonal are left blank. ARI plots use fixed
 #' colour limits of 0 and 1, so the same ARI has the same colour across plots.
 #' Negative ARIs retain their numerical labels but use the low-end colour.
+#' The structurally empty first column and final row are omitted. The first
+#' method remains on the row axis, the final method on the column axis, and all
+#' pairwise values are retained, including in facets.
 #'
 #' @param object An object returned by [benchmark_mdist()].
 #' @param metric Character string selecting `"mad"`, `"relative_distance"`,
 #'   `"mds_congruence"`, `"alienation"`, or `"ari"`. A specific ARI column,
 #'   such as `"ari_pam"`, can also be supplied.
+#'   `"mds_congruence"` and `"alienation"` require a benchmark fitted with
+#'   `mds = TRUE`.
 #' @param cluster_method Optional clustering method used when `metric = "ari"`.
 #'   If `NULL`, all available ARI metrics are shown, with one facet per
 #'   clustering method.
@@ -741,6 +808,7 @@ autoplot.MDistBenchmark <- function(
     digits = 2,
     ...
 ) {
+  if (missing(metric)) metric <- "relative_distance"
   metric <- match.arg(
     metric,
     choices = c(
@@ -748,6 +816,11 @@ autoplot.MDistBenchmark <- function(
       "ari_pam", "ari_hclust", "ari_spectral"
     )
   )
+
+  if (metric %in% c("mds_congruence", "alienation") &&
+      !metric %in% names(attr(object, "comparisons"))) {
+    stop("MDS diagnostics were not computed. Re-run with `mds = TRUE`.", call. = FALSE)
+  }
 
   if (startsWith(metric, "ari_")) {
     cluster_method <- sub("^ari_", "", metric)
@@ -834,8 +907,8 @@ autoplot.MDistBenchmark <- function(
 
   plot_data <- plot_data |>
     dplyr::mutate(
-      x_method = factor(.data$method_2, levels = successful_labels),
-      y_method = factor(.data$method_1, levels = rev(successful_labels)),
+      x_method = factor(.data$method_2, levels = utils::tail(successful_labels, -1L)),
+      y_method = factor(.data$method_1, levels = rev(utils::head(successful_labels, -1L))),
       cell_label = ifelse(
         is.na(.data$value),
         "",

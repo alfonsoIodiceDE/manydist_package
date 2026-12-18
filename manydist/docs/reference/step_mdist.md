@@ -27,7 +27,9 @@ step_mdist(
   train_predictors = NULL,
   preprocessor = NULL,
   skip = FALSE,
-  id = recipes::rand_id("mdist")
+  id = recipes::rand_id("mdist"),
+  block_comm = FALSE,
+  comm_eps = NULL
 )
 ```
 
@@ -91,16 +93,16 @@ step_mdist(
   \`"std"\` for standard-deviation scaling, \`"range"\` for range
   scaling, \`"robust"\` for inter-quartile-range-based scaling, and
   \`"pc_scores"\` for principal-component score scaling. With \`preset =
-  "custom"\`, \`NULL\` defaults to \`"none"\`. With \`preset =
-  "euclidean"\`, the default is \`"std"\`; when all predictors selected
-  by the step are numeric, an explicitly supplied value can override
-  that default.
+  "custom"\`, \`NULL\` defaults to \`"none"\`. Named presets choose
+  their own preprocessing: \`"u_indep"\` and \`"u_mix"\` use \`"none"\`,
+  while \`"euclidean"\` and \`"hl"\` use \`"std"\`. With \`preset =
+  "euclidean"\` and all selected predictors numeric, an explicitly
+  supplied value can override the preset's default.
 
 - commensurable:
 
-  Logical. If \`TRUE\`, dissimilarities are scaled so that the average
-  contribution of each variable to the overall distance is equal to 1,
-  when supported by the selected distance specification.
+  Logical. If \`TRUE\`, request equal mean contributions for variables
+  with positive training means, where supported.
 
 - ncomp:
 
@@ -140,6 +142,20 @@ step_mdist(
 - id:
 
   Character string. Unique step identifier.
+
+- block_comm:
+
+  Logical, default \`FALSE\`. Passed to \[mdist()\]. With \`method_num =
+  "pc_scores"\` and \`commensurable = TRUE\`, \`TRUE\` whitens the
+  retained PCs and commensurates their complete numerical Manhattan
+  distance as one block. Categorical contributions remain variable-wise.
+
+- comm_eps:
+
+  Optional positive lower bound for variable-wise training means, passed
+  to \[mdist()\]. Defaults to \`NULL\` (no lower bound). A variable
+  below the bound contributes less than 1 on average. The bound does not
+  apply to a jointly scaled numerical block.
 
 ## Value
 

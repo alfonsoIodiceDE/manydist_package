@@ -168,6 +168,7 @@
 </section><section class="level2" data-number="3"><h2 data-number="3" id="presets-as-argument-shortcuts">
 <span class="header-section-number">3</span> Presets as argument shortcuts<a class="anchor" aria-label="anchor" href="#presets-as-argument-shortcuts"></a>
 </h2>
+<p>For a custom <code><a href="../reference/mdist.html">mdist()</a></code> call, the default numerical preprocessing is <code>"none"</code> when <code>commensurable = TRUE</code>: variable-wise affine scaling would cancel when each contribution is divided by its training mean. With <code>commensurable = FALSE</code>, the default remains <code>"std"</code>. Explicit choices are retained. The commensurable <code>"u_indep"</code> and <code>"u_mix"</code> presets likewise use <code>"none"</code>; PCA-based presets retain <code>"pc_scores"</code>, and <code>"euclidean"</code> and <code>"hl"</code> retain <code>"std"</code>.</p>
 <p>Consider the <code>"u_dep"</code> preset, which computes an unbiased association-aware distance measure.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
@@ -198,12 +199,24 @@
 <p>The separate <code>"u_dep_bw"</code> preset retains the association-aware categorical construction of <code>"u_dep"</code> but changes the numerical construction. After standardizing the original numerical variables, it rotates the data to principal-component coordinates and whitens the retained scores. It then computes one Manhattan distance for the complete numerical block and multiplies that matrix by</p>
 <p>[ , ]</p>
 <p>where the mean is calculated over distinct training pairs. Thus the numerical block has training mean <code>p_num</code>, even if fewer than <code>p_num</code> components are retained. The fitted PCA transformation and block scale are reused for new observations. This differs from <code>"u_dep"</code>, which commensurates the numerical principal-component contributions separately.</p>
+<p>The same block treatment is available without a preset:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/mdist.html">mdist</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  method_cat <span class="op">=</span> <span class="st">"tvd"</span>,</span>
+<span>  method_num <span class="op">=</span> <span class="st">"pc_scores"</span>,</span>
+<span>  commensurable <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  block_comm <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<p><code>block_comm</code> defaults to <code>FALSE</code>; switching it on also enables whitening, as in <code>"u_dep_bw"</code>. With a custom specification, the categorical method can be chosen independently. The same argument is available in <code><a href="../reference/step_mdist.html">step_mdist()</a></code>.</p>
 </section><section class="level2" data-number="4"><h2 data-number="4" id="presets-based-on-specific-distance-constructions">
 <span class="header-section-number">4</span> Presets based on specific distance constructions<a class="anchor" aria-label="anchor" href="#presets-based-on-specific-distance-constructions"></a>
 </h2>
 <p>Other presets are not merely combinations of the basic arguments above. Instead, they correspond to specific distance constructions, implementations, or external ports. For example, the <code>"mod_gower"</code> preset computes a modified version of Gower’s distance.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_mod_gower</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mdist.html">mdist</a></span><span class="op">(</span></span>
 <span>  <span class="va">x_penguins</span>,</span>
 <span>  preset <span class="op">=</span> <span class="st">"mod_gower"</span></span>
@@ -222,7 +235,7 @@
 <p>The <code>"euclidean"</code> preset is slightly different: it uses a dedicated preprocessing strategy, converting categorical variables into one-hot dummy variables before computing Euclidean distances on the column-wise standardized dataset.</p>
 <p>We can compare it with the standard Euclidean distance obtained from <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> on the numerical variables only, provided that the numerical variables are standardized first.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x_penguins_num</span> <span class="op">&lt;-</span> <span class="va">penguins_small</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html" class="external-link">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -252,7 +265,7 @@
 </div>
 <p>The default remains <code>method_num = "std"</code>, so the numerical-only Euclidean preset agrees with <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code> applied after standardization. When all predictors are numeric, however, <code>method_num</code> can be overridden. For example, <code>method_num = "none"</code> skips numerical preprocessing and reproduces ordinary Euclidean distance on the original variables.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_euc_unscaled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mdist.html">mdist</a></span><span class="op">(</span></span>
 <span>  <span class="va">x_penguins_num</span>,</span>
 <span>  preset <span class="op">=</span> <span class="st">"euclidean"</span>,</span>

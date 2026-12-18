@@ -13,7 +13,8 @@ benchmark_mdist(
   cluster_methods = c("pam", "hclust", "spectral"),
   hclust_method = "average",
   spectral_sigma = NULL,
-  spectral_nstart = 50
+  spectral_nstart = 50,
+  mds = FALSE
 )
 }
 \arguments{
@@ -28,11 +29,19 @@ with [all_dist_method_specs()]. It must contain the columns
 `preset`, `method_cat`, `method_num`, and `commensurable`. An optional
 logical `block_comm` column selects numerical-block commensurability for
 custom specifications; if the column is omitted, it defaults to `FALSE`.
-An optional
-`label` column supplies display labels for comparisons and plots.}
+An optional numeric `comm_eps` column sets the variable-wise lower bound
+for [mdist()] by row, with `NA` for no lower bound. An optional `label`
+column supplies display labels for comparisons and plots.
+A table can be written directly or obtained by converting the named list
+used for [compare_lovo_mdist()] with
+`all_dist_method_specs(methods = variants)`. In that interface each list
+element becomes one candidate. Names supply labels when present; unnamed
+custom entries receive compact `custom_1`, `custom_2`, ... labels, while
+unnamed presets use their preset names. The full settings remain in the table.}
 
 \item{dims}{Integer. Number of dimensions used by classical multidimensional
-scaling when computing congruence and alienation coefficients.}
+scaling when `mds = TRUE`. Ignored, with a warning if explicitly supplied,
+when `mds = FALSE`.}
 
 \item{cluster_k}{Optional integer. Number of clusters used for pairwise
 adjusted Rand indices. If `NULL`, no clustering is performed.}
@@ -50,6 +59,10 @@ bandwidth used by spectral clustering. If `NULL`, the default used by
 
 \item{spectral_nstart}{Integer. Number of random starts used by the k-means
 step in spectral clustering.}
+
+\item{mds}{Logical. Compute MDS-based congruence and alienation comparisons?
+The default, `FALSE`, skips MDS entirely, as in [lovo_mdist()]. Set `TRUE`
+to compare classical MDS configurations with `dims` dimensions.}
 }
 \value{
 An object of class `"MDistBenchmark"`, which is also a tibble. It
@@ -72,7 +85,7 @@ The default print method displays a compact run overview; use
 Applies [mdist()] repeatedly over a tibble of distance-method
 specifications, typically generated with [all_dist_method_specs()]. It then
 compares every pair of successful distance specifications using distance,
-configuration, and optional clustering diagnostics.
+optional MDS configuration, and optional clustering diagnostics.
 }
 \details{
 Each row of `specs` is interpreted as one valid `mdist()` configuration.
@@ -93,9 +106,12 @@ defined as
   \frac{2\,\mathrm{mean}(|d_a-d_b|)}
        {\mathrm{mean}(|d_a|)+\mathrm{mean}(|d_b|)}.
 }
-Classical multidimensional scaling configurations are compared using
+With `mds = TRUE`, classical multidimensional scaling configurations are compared using
 [congruence_coeff()]. The corresponding alienation coefficient is
-\eqn{\sqrt{1-c^2}}.
+\eqn{\sqrt{1-c^2}}. With `mds = FALSE`, no MDS fitting is performed and
+`mds_congruence` and `alienation` are absent from the comparisons, summaries,
+and available plot metrics. Clustering diagnostics are controlled independently
+through `cluster_k`.
 
 When `cluster_k` is supplied, each requested clustering method is applied
 once to every successful distance specification. Partitions produced by the
@@ -121,7 +137,8 @@ if (requireNamespace("palmerpenguins", quietly = TRUE)) {
   res <- benchmark_mdist(
     penguins_small,
     response = species,
-    specs = specs
+    specs = specs,
+    mds = TRUE
   )
 
   res

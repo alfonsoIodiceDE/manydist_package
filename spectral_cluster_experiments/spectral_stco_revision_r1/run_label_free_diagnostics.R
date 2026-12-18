@@ -24,7 +24,7 @@ arguments <- commandArgs(trailingOnly = TRUE)
 selected_datasets <- strsplit(
   Sys.getenv(
     "R1_DIAGNOSTIC_DATASETS",
-    "Star,Palmer_penguins,SAheart,Dermatology"
+    "Star,SAheart"
   ),
   ",",
   fixed = TRUE

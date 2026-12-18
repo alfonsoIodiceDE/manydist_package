@@ -2,6 +2,169 @@
 
 ## manydist 0.5.2
 
+### Dependencies
+
+- Removed unused imports of `distances` and `readr` and dropped unused
+  suggested packages. `rsample` and `tune` are now optional. The nearest
+  neighbour model registers its tuning method through `generics`.
+
+### Indicator-based dissimilarities
+
+- Corrected `method_cat = "st_dev"` to sum the two inverse indicator
+  standard deviations on a mismatch. It no longer duplicates `"cat_dis"`
+  after ordinary variable-wise commensuration.
+
+- Restored the per-variable `1/q` factor for `"mca"`, where `q` counts
+  observed training levels. This affects raw distances and can affect
+  distances with a binding `comm_eps`, but cancels under ordinary
+  weighting.
+
+- For custom, Hennig-Liao and unbiased specifications, factors with only
+  one observed training level now contribute zero to both training and
+  test-to-training distances instead of failing during dummy coding.
+
+- Fixed `method_cat = "mca"` with `commensurable = TRUE`. Training and
+  test-to-training distances now retain the category-frequency
+  adjustment instead of reducing to simple matching. The optional
+  `comm_eps` bound applies to each variable’s frequency-adjusted
+  training mean.
+
+### Optional safeguard for small training dissimilarities
+
+- [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
+  and
+  [`step_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/step_mdist.md)
+  accept `comm_eps` to bound variable-wise weights by `1 / comm_eps`.
+  The default (`NULL`) leaves distances unchanged. The bound uses the
+  scale after preprocessing and does not apply to a jointly scaled
+  numerical block. Benchmark specifications can also supply a bound per
+  row.
+
+### Compact pairwise axes and a single normalized-MAD name
+
+- Benchmark summary tables and heatmaps now omit the structurally empty
+  first column as well as the empty final row. The first method remains
+  on the row axis, the final method on the column axis, and all pairwise
+  values and returned results are retained. Two successful methods
+  produce one cell.
+- Removed the legacy `mad_normalized` result column and plot-metric
+  alias from LOVO diagnostics and LOVO comparisons. Use
+  `relative_distance` exclusively. Print and summary methods no longer
+  fall back to the old field. This is an intentional interface change;
+  the relative-distance calculations are unchanged.
+
+### Consistent optional variant names in LOVO comparisons
+
+- [`compare_lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/compare_lovo_mdist.md)
+  now accepts fully named, partly named, and unnamed `methods` lists,
+  using the same label generator as
+  `all_dist_method_specs(methods = ...)` for benchmarking. Supplied
+  nonblank names are preserved, unnamed custom entries receive
+  `custom_1`, `custom_2`, etc., and unnamed presets use their preset
+  names. Generated labels avoid collisions; duplicate supplied names
+  give an informative error.
+- These labels are retained in the stored methods, results, summaries,
+  and plot legends. LOVO-specific per-method arguments remain supported;
+  no distance settings or diagnostic calculations are changed.
+
+### Optional names for explicit benchmark specifications
+
+- `all_dist_method_specs(methods = ...)` now accepts fully named, partly
+  named, and unnamed lists. Supplied names remain unchanged; unnamed
+  presets use their preset names and unnamed custom entries receive
+  compact `custom_1`, `custom_2`, … labels. Missing or blank names are
+  treated alike.
+- Generated labels avoid collisions with every supplied name and earlier
+  generated label. Duplicate supplied names still give an error, and all
+  specification/argument validation remains in place. Labels are used
+  consistently in benchmark summaries and plots; full settings remain in
+  the specification table.
+
+### Compact benchmark displays
+
+- Benchmark [`summary()`](https://rdrr.io/r/base/summary.html) tables
+  and `autoplot()` heatmaps now omit the structurally empty final row of
+  the upper triangle. The final method remains a column and all pairwise
+  comparisons are preserved. This also applies to truncated summary
+  displays and faceted clustering heatmaps; `n = 1` explains that at
+  least two methods are needed for a pairwise display.
+- Fixed benchmark `autoplot()` default-metric selection when no `metric`
+  is supplied; it now correctly uses `"relative_distance"`.
+- The descriptive footer in `summary(MDist)` now wraps to the console
+  width, keeping regular-font manuscript output within the margins
+  without changing the diagnostics or returned object.
+
+### Optional MDS benchmark diagnostics
+
+- [`benchmark_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/benchmark_mdist.md)
+  now defaults to `mds = FALSE`, consistent with
+  [`lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/lovo_mdist.md).
+  Set `mds = TRUE` to request MDS congruence and alienation; `dims`
+  controls the representation only when MDS is enabled. The new argument
+  is appended, preserving the positions of existing arguments.
+- Disabled MDS performs no fitting and omits those diagnostics from
+  returned comparisons, summaries, and plots. Requesting an unavailable
+  MDS metric explains how to enable it. Distance and optional clustering
+  diagnostics are unaffected; explicitly supplying `dims` while MDS is
+  disabled gives a warning.
+
+### Reuse explicit distance specifications for benchmarking
+
+- `all_dist_method_specs(methods = variants)` converts a named list of
+  distance specifications, including lists used for
+  [`compare_lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/compare_lovo_mdist.md),
+  into a benchmark table. Each element becomes one row, its name
+  supplies the display label, omitted custom settings follow
+  [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
+  defaults, and optional `block_comm` settings are retained. Existing
+  grid calls are unchanged.
+- Explicit lists are not expanded or deduplicated. Unsupported
+  arguments, ambiguous preset/component overrides, and mixed list/grid
+  requests give informative errors instead of silently dropping
+  settings.
+
+### Relevant print fields only
+
+- `MDist` printing now omits principal-component counts and inertia
+  thresholds unless `method_num = "pc_scores"`. A `NULL` inertia
+  threshold is always omitted, including when fields are explicitly
+  selected with `show`.
+
+### No redundant numerical scaling under commensurability
+
+- [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
+  now resolves its default `method_num = NULL` to `"none"` when
+  `commensurable = TRUE`, and to `"std"` otherwise. Explicit numerical
+  methods, including `"pc_scores"`, remain available and are not
+  silently replaced.
+- `u_indep` and `u_mix` now specify `"none"` instead of `"std"`; the
+  redundant scaling step is removed without changing their mathematical
+  distances. `euclidean` and `hl` retain their standard-deviation
+  scaling, and PCA-based presets are unchanged. The recipe interface
+  resolves named presets the same way.
+- Commensurable custom grids use `"none"` rather than `"std"` as their
+  canonical affine-scaling representative; the grid size is unchanged.
+  Explicit range scaling still clips out-of-range new observations, so
+  it is not universally equivalent to the other affine choices for test
+  data.
+
+### Explicit numerical-block commensurability
+
+- Added `block_comm = FALSE` to
+  [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
+  and
+  [`step_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/step_mdist.md).
+  With custom `method_num = "pc_scores"` and `commensurable = TRUE`,
+  setting it to `TRUE` whitens the retained PCs and scales their
+  complete Manhattan distance as a numerical block, targeting the
+  original number of numerical variables. Categorical contributions
+  retain variable-wise commensurability, and fitted numerical
+  transformations and block weights use training data only.
+- `u_dep_bw` enables these same explicit settings; its distances are
+  unchanged. Custom benchmark specifications may include an optional
+  `block_comm` column. Existing default specification grids and
+  componentwise calculations are unchanged.
+
 ### Simplified direct kNN prediction
 
 - Removed `dist_fun` from public
@@ -116,9 +279,8 @@
   pairwise-results tibble for further analysis.
 
 - Removed `benchmark_comparisons()`. Use `pairs <- summary(result)`
-  instead. This is a breaking API change;
-  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-  continues to work directly on the benchmark object.
+  instead. This is a breaking API change; `autoplot()` continues to work
+  directly on the benchmark object.
 
 ### Distance construction
 
@@ -135,8 +297,6 @@
 
 ## manydist 0.5.1
 
-CRAN release: 2026-07-23
-
 ### Benchmarking and diagnostics
 
 - Extended
@@ -152,10 +312,9 @@ CRAN release: 2026-07-23
 - Added `benchmark_comparisons()` to extract the pairwise diagnostics
   stored in an `MDistBenchmark` result without recomputing the
   distances.
-- Added an
-  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-  method for `MDistBenchmark` objects, with annotated heatmaps for
-  distance, geometry, and clustering-agreement diagnostics.
+- Added an `autoplot()` method for `MDistBenchmark` objects, with
+  annotated heatmaps for distance, geometry, and clustering-agreement
+  diagnostics.
 
 ### Distance construction and recipe workflows
 
@@ -188,8 +347,6 @@ CRAN release: 2026-07-23
   nearest-neighbour workflows.
 
 ## manydist 0.5.0
-
-CRAN release: 2026-06-09
 
 ### Major changes
 

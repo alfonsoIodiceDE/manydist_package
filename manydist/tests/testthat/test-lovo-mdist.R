@@ -22,6 +22,80 @@ lovo_plot_example <- function() {
   manydist:::MDistLOVOCompare$new(df, methods = list(A = list(), B = list()))
 }
 
+test_that("LOVO and benchmark lists share optional names and display labels", {
+  variants <- list(
+    `My distance` = list(method_cat = "matching", method_num = "none", commensurable = TRUE),
+    list(method_cat = "matching", method_num = "robust", commensurable = FALSE),
+    list(preset = "gower")
+  )
+  original <- variants
+  specs <- all_dist_method_specs(methods = variants)
+  result <- compare_lovo_mdist(lovo_example(), methods = variants)
+  expect_identical(specs$label, c("My distance", "custom_1", "gower"))
+  expect_identical(names(result$methods), specs$label)
+  expect_identical(unname(result$methods), unname(variants))
+  expect_identical(variants, original)
+  expect_identical(levels(result$results$method), specs$label)
+  expect_identical(levels(ggplot2::autoplot(result)$data$method), specs$label)
+  built <- ggplot2::ggplot_build(ggplot2::autoplot(result))
+  expect_identical(built$plot$scales$get_scales("colour")$get_labels(), specs$label)
+  printed <- capture.output(print(result))
+  summary_output <- capture.output(summarised <- summary(result))
+  for (label in specs$label) {
+    expect_true(any(grepl(label, printed, fixed = TRUE)))
+    expect_true(any(grepl(label, summary_output, fixed = TRUE)))
+  }
+  expect_setequal(as.character(summarised$method), specs$label)
+  for (i in seq_along(variants)) {
+    direct <- do.call(lovo_mdist, c(list(x = lovo_example()), variants[[i]]))
+    actual <- result$results[result$results$method == specs$label[[i]], ]
+    expect_equal(actual[names(direct$results)], direct$results)
+  }
+  unnamed <- compare_lovo_mdist(lovo_example(), methods = unname(variants))
+  expect_identical(names(unnamed$methods), c("custom_1", "custom_2", "gower"))
+  expect_equal(unnamed$results[setdiff(names(unnamed$results), "method")],
+               result$results[setdiff(names(result$results), "method")])
+})
+
+test_that("LOVO generated names handle blank names, presets, and collisions", {
+  variants <- list(list(method_cat = "matching"), list(preset = "gower"),
+                   list(preset = "gower"), list(method_cat = "matching"),
+                   list(preset = "gower"), list(preset = "gower"))
+  names(variants) <- c("", "", "", "custom_1", "gower", "gower_2")
+  expected <- c("custom_2", "gower_3", "gower_4", "custom_1", "gower", "gower_2")
+  result <- compare_lovo_mdist(lovo_example(), methods = variants)
+  expect_identical(names(result$methods), expected)
+  expect_identical(names(result$methods), all_dist_method_specs(methods = variants)$label)
+  expect_false(anyDuplicated(levels(result$results$method)) > 0)
+  blank <- setNames(rep(list(list(method_cat = "matching")), 3), c(NA_character_, "", "  "))
+  expect_identical(names(compare_lovo_mdist(lovo_example(), methods = blank)$methods),
+                   c("custom_1", "custom_2", "custom_3"))
+  duplicate <- list(list(), list())
+  names(duplicate) <- c("My distance", "My distance")
+  expect_error(compare_lovo_mdist(lovo_example(), methods = duplicate), "unique names")
+  expect_error(compare_lovo_mdist(lovo_example(), methods = "gower"), "specification lists")
+  expect_error(compare_lovo_mdist(lovo_example(), methods = data.frame(a = 1)), "specification lists")
+  expect_error(compare_lovo_mdist(lovo_example(), methods = list("gower")), "list of arguments")
+  expect_error(compare_lovo_mdist(lovo_example(), methods = list()), "at least one specification")
+})
+
+test_that("optional LOVO names retain per-method response and PCA controls", {
+  train <- lovo_example()
+  train$group <- factor(rep(c("a", "b"), 4))
+  variants <- list(
+    lovo_method_spec(response = group, method_cat = "matching", response_used = FALSE),
+    list(method_cat = "matching", method_num = "pc_scores", ncomp = 1)
+  )
+  result <- compare_lovo_mdist(train, methods = variants)
+  expect_identical(names(result$methods), c("custom_1", "custom_2"))
+  expect_identical(unname(result$methods), variants)
+  for (i in seq_along(variants)) {
+    direct <- do.call(lovo_mdist, c(list(x = train), variants[[i]]))
+    actual <- result$results[result$results$method == names(result$methods)[[i]], ]
+    expect_equal(actual[names(direct$results)], direct$results)
+  }
+})
+
 test_that("LOVO comparison reorders within type and preserves background bands", {
   result <- lovo_plot_example()
   p <- ggplot2::autoplot(result, reorder = TRUE)
@@ -75,6 +149,32 @@ test_that("LOVO skips MDS diagnostics by default", {
     "Re-run with `mds = TRUE`",
     fixed = TRUE
   )
+})
+
+test_that("relative_distance is the only normalized MAD field and plot metric", {
+  result <- lovo_mdist(lovo_example(), preset = "euclidean")
+  comparison <- compare_lovo_mdist(lovo_example(), methods = lovo_methods())
+  for (obj in list(result, comparison)) {
+    expect_true("relative_distance" %in% names(obj$results))
+    expect_false(any(c("mad_normalized", "mad_normalised") %in% names(obj$results)))
+    expect_s3_class(ggplot2::autoplot(obj, metric = "relative_distance"), "ggplot")
+    for (alias in c("mad_normalized", "mad_normalised")) {
+      expect_error(ggplot2::autoplot(obj, metric = alias), "should be one of")
+    }
+    output <- c(capture.output(print(obj)), capture.output(summary(obj)))
+    expect_false(any(grepl("mad_normali[sz]ed", output)))
+  }
+  expect_equal(result$results$relative_distance,
+               result$results$mad_importance / sum(result$results$mad_importance))
+  for (method in names(comparison$methods)) {
+    rows <- comparison$results[comparison$results$method == method, ]
+    expect_equal(rows$relative_distance, rows$mad_importance / sum(rows$mad_importance))
+  }
+  capture.output(summary_table <- summary(comparison))
+  expected_means <- tapply(comparison$results$relative_distance,
+                           comparison$results$method, mean)
+  expect_equal(summary_table$rel_mean,
+               as.numeric(expected_means[as.character(summary_table$method)]))
 })
 
 test_that("mds requests MDS diagnostics with the selected dimensions", {

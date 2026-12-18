@@ -62,21 +62,22 @@ across multiple distance definitions supported by <code>manydist</code>.</p>
 
 
 <dt id="arg-methods">methods<a class="anchor" aria-label="anchor" href="#arg-methods"></a></dt>
-<dd><p>A **named list** describing the distance specifications
-to compare. Each element must be a list of arguments passed to
-<code><a href="lovo_mdist.html">lovo_mdist</a></code>.</p>
+<dd><p>A list describing the distance specifications to compare.
+Each element must be a list of arguments passed to <code><a href="lovo_mdist.html">lovo_mdist</a></code>.
+Outer names are optional: supplied nonblank names are preserved and must be
+unique; unnamed custom specifications receive <code>custom_1</code>,
+<code>custom_2</code>, and so on, and unnamed presets use their preset names.
+Missing, <code>NA</code>, empty, and whitespace-only names are treated as unnamed.
+Generated labels avoid collisions with all supplied names and earlier
+generated labels, just as in <code><a href="all_dist_method_specs.html">all_dist_method_specs</a></code>.</p>
 <p>For example:</p>
 <div class="sourceCode"><pre><code><span></span>
 <span><span class="va">methods</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  gower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"gower"</span><span class="op">)</span>,</span>
-<span>  u_dep <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"unbiased_dependent"</span><span class="op">)</span>,</span>
-<span>  custom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    preset <span class="op">=</span> <span class="st">"custom"</span>,</span>
-<span>    method_cat <span class="op">=</span> <span class="st">"matching"</span>,</span>
-<span>    method_num <span class="op">=</span> <span class="st">"std"</span>,</span>
-<span>    commensurable <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div></dd>
+<span>  `My distance` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method_cat <span class="op">=</span> <span class="st">"matching"</span>, commensurable <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method_cat <span class="op">=</span> <span class="st">"matching"</span>, method_num <span class="op">=</span> <span class="st">"robust"</span>, commensurable <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"gower"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div><p>The labels for this example are <code>My distance</code>, <code>custom_1</code>, and
+<code>gower</code>. Naming does not change the distance settings or computations.</p></dd>
 
 
 <dt id="arg-mds">mds<a class="anchor" aria-label="anchor" href="#arg-mds"></a></dt>
@@ -113,7 +114,8 @@ unless overridden in the method-specific argument list.</p>
 <dd><p>A tibble with one row per method-variable combination.</p></dd>
 
 <dt>methods</dt>
-<dd><p>The list of distance specifications used.</p></dd>
+<dd><p>The list of distance specifications used, with supplied or
+generated display names.</p></dd>
 
 <dt>mds</dt>
 <dd><p>Whether MDS diagnostics were computed.</p></dd>
@@ -135,7 +137,7 @@ unless overridden in the method-specific argument list.</p>
 (MAD) and, when requested, MDS- or clustering-based diagnostics.</p></li>
 </ol><p>The results are combined across methods and returned as an
 <code>MDistLOVOCompare</code> object, which supports
-<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">ggplot2::autoplot()</a></code>.</p>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, and <code><a href="https://rdrr.io/pkg/ggplot2/man/autoplot.html" class="external-link">ggplot2::autoplot()</a></code>.</p>
 <p>In <code>autoplot()</code>, <code>reorder = TRUE</code> ranks variables by the selected
 metric averaged across methods, separately within each variable type.
 Categorical variables precede numerical variables, preserving the blue/red
@@ -154,8 +156,8 @@ ordering. If type information is absent, ordering is global.</p>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://allisonhorst.github.io/palmerpenguins/" class="external-link">palmerpenguins</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="va">penguins</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">species</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/drop_na.html" class="external-link">drop_na</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/dplyr/man/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">species</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tidyr/man/drop_na.html" class="external-link">drop_na</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">compare_lovo_mdist</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  x <span class="op">=</span> <span class="va">data</span>,</span></span>

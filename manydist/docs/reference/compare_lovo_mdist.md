@@ -25,22 +25,27 @@ compare_lovo_mdist(
 
 - methods:
 
-  A \*\*named list\*\* describing the distance specifications to
-  compare. Each element must be a list of arguments passed to
+  A list describing the distance specifications to compare. Each element
+  must be a list of arguments passed to
   [`lovo_mdist`](https://alfonsoiodicede.github.io/manydist_package/reference/lovo_mdist.md).
+  Outer names are optional: supplied nonblank names are preserved and
+  must be unique; unnamed custom specifications receive `custom_1`,
+  `custom_2`, and so on, and unnamed presets use their preset names.
+  Missing, `NA`, empty, and whitespace-only names are treated as
+  unnamed. Generated labels avoid collisions with all supplied names and
+  earlier generated labels, just as in
+  [`all_dist_method_specs`](https://alfonsoiodicede.github.io/manydist_package/reference/all_dist_method_specs.md).
 
   For example:
 
       methods = list(
-        gower = list(preset = "gower"),
-        u_dep = list(preset = "unbiased_dependent"),
-        custom = list(
-          preset = "custom",
-          method_cat = "matching",
-          method_num = "std",
-          commensurable = TRUE
-        )
+        `My distance` = list(method_cat = "matching", commensurable = TRUE),
+        list(method_cat = "matching", method_num = "robust", commensurable = FALSE),
+        list(preset = "gower")
       )
+
+  The labels for this example are `My distance`, `custom_1`, and
+  `gower`. Naming does not change the distance settings or computations.
 
 - mds:
 
@@ -82,7 +87,8 @@ An object of class `MDistLOVOCompare` containing:
 
 - methods:
 
-  The list of distance specifications used.
+  The list of distance specifications used, with supplied or generated
+  display names.
 
 - mds:
 
@@ -113,7 +119,7 @@ The results are combined across methods and returned as an
 `MDistLOVOCompare` object, which supports
 [`print()`](https://rdrr.io/r/base/print.html),
 [`summary()`](https://rdrr.io/r/base/summary.html), and
-[`ggplot2::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+[`ggplot2::autoplot()`](https://rdrr.io/pkg/ggplot2/man/autoplot.html).
 
 In `autoplot()`, `reorder = TRUE` ranks variables by the selected metric
 averaged across methods, separately within each variable type.

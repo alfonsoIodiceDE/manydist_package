@@ -23,7 +23,8 @@ step_mdist(
   preprocessor = NULL,
   skip = FALSE,
   id = recipes::rand_id("mdist"),
-  block_comm = FALSE
+  block_comm = FALSE,
+  comm_eps = NULL
 )
 }
 \arguments{
@@ -71,9 +72,8 @@ defaults to `"none"`. Named presets choose their own preprocessing:
 use `"std"`. With `preset = "euclidean"` and all selected predictors
 numeric, an explicitly supplied value can override the preset's default.}
 
-\item{commensurable}{Logical. If `TRUE`, dissimilarities are scaled so that
-the average contribution of each variable to the overall distance is equal
-to 1, when supported by the selected distance specification.}
+\item{commensurable}{Logical. If `TRUE`, request equal mean contributions
+for variables with positive training means, where supported.}
 
 \item{ncomp}{Integer or `NULL`. Number of principal components to retain
 when `method_num = "pc_scores"` or `preset = "u_dep_bw"`. If `NULL`, all
@@ -104,6 +104,11 @@ should be skipped when baking new data.}
 `method_num = "pc_scores"` and `commensurable = TRUE`, `TRUE` whitens
 the retained PCs and commensurates their complete numerical Manhattan
 distance as one block. Categorical contributions remain variable-wise.}
+
+\item{comm_eps}{Optional positive lower bound for variable-wise training
+means, passed to [mdist()]. Defaults to `NULL` (no lower bound). A
+variable below the bound contributes less than 1 on average. The bound
+does not apply to a jointly scaled numerical block.}
 }
 \value{
 An updated recipe with a manydist step.

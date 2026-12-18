@@ -79,7 +79,7 @@ whereas rows with `preset = "custom"` describe a combination of
 By default, the function returns custom combinations only. Use
 `preset = "all"` for all named presets, a vector of names for selected
 presets, or `preset = c("all", "custom")` for both. Custom grids retain
-only `"std"` and `"pc_scores"` when commensurability is enabled,
+only `"none"` and `"pc_scores"` when commensurability is enabled,
 avoiding redundant affine scaling choices.
 
 ``` r
@@ -151,6 +151,60 @@ candidate_specs
 This explicit table is useful for reproducibility: it records exactly
 which distance definitions entered the comparison.
 
+An explicit list can also be converted directly. Both
+[`compare_lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/compare_lovo_mdist.md)
+and this helper accept fully named, partly named, and unnamed lists,
+with the same display labels. A distance-only `methods` list can be
+reused for both:
+
+``` r
+
+variants <- list(
+  `My distance` = list(
+    method_cat = "matching", method_num = "none", commensurable = TRUE
+  ),
+  list(
+    method_cat = "matching", method_num = "robust", commensurable = FALSE
+  ),
+  list(preset = "gower")
+)
+all_dist_method_specs(methods = variants)
+```
+
+    # A tibble: 3 × 5
+      preset method_cat method_num commensurable label
+      <chr>  <chr>      <chr>      <lgl>         <chr>
+    1 custom matching   none       TRUE          My distance
+    2 custom matching   robust     FALSE         custom_1
+    3 gower  <NA>       <NA>       NA            gower      
+
+Each element becomes one row, in the same order. The labels above are
+`My distance`, `custom_1`, and `gower`: supplied names are arbitrary
+display labels, independent of the method names, and are preserved
+unchanged. Unnamed custom entries receive compact numbered labels, and
+unnamed presets use their preset names. Generated labels avoid
+collisions with all supplied names and earlier generated labels.
+Supplied nonblank names must still be unique. The labels are used in
+benchmark summaries and plots, while the full settings remain in the
+table. Missing, `NA`, empty, and whitespace-only names are treated as
+unnamed. The same list can be supplied to
+`compare_lovo_mdist(penguin_x, methods = variants)`; its stored methods,
+diagnostic results, summaries, and plot legends use these same labels.
+LOVO-specific per-method settings remain supported by that function, but
+cannot be converted to benchmark specifications by this helper. Omitted
+custom settings follow
+[`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
+defaults, including `method_num = "none"` under commensurability and
+`"std"` otherwise. In addition to the four specification fields, list
+entries can include `block_comm` for custom principal-component scaling
+and `comm_eps` to cap variable-wise weights when training
+dissimilarities are small. Explicit lists are not expanded or
+deduplicated and cannot be combined with grid-selection arguments.
+Unsupported options are reported rather than silently dropped. The
+helper is optional: the manually constructed tibble above can already be
+passed directly to
+[`benchmark_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/benchmark_mdist.md).
+
 ## 4 Running the benchmark
 
 [`benchmark_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/benchmark_mdist.md)
@@ -158,13 +212,18 @@ applies
 [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
 to each specification and compares every pair of successful results. An
 error in one row does not stop the remaining computations. By default,
-`cluster_k = NULL`, so no clustering is performed.
+`mds = FALSE` and `cluster_k = NULL`, so neither MDS nor clustering is
+performed. Set `mds = TRUE` to include MDS congruence and alienation;
+`dims` then controls the representation (default two). Supplying `dims`
+while MDS is disabled gives a warning. Here we enable MDS so that all
+distance and configuration diagnostics can be illustrated below.
 
 ``` r
 
 distance_benchmark <- benchmark_mdist(
   x = penguin_x,
-  specs = candidate_specs
+  specs = candidate_specs,
+  mds = TRUE
 )
 
 distance_benchmark
@@ -175,6 +234,7 @@ distance_benchmark
       successful     : 6
       failed         : 0
       comparisons    : 15
+      MDS diagnostics: 2 dimensions
       clustering     : not requested
 
     Methods:
@@ -236,8 +296,9 @@ particular data set.
 ## 5 Comparing successful distances
 
 [`summary()`](https://rdrr.io/r/base/summary.html) returns one row for
-each unique pair of successful specifications. Four diagnostics are
-always available:
+each unique pair of successful specifications. Two distance diagnostics
+are always available, and two configuration diagnostics are available
+when `mds = TRUE`:
 
 - `mad` is the mean absolute difference between the corresponding
   pairwise dissimilarities;
@@ -257,10 +318,15 @@ It is zero for identical distances and does not depend on how many
 specifications are included in the benchmark.
 
 [`summary()`](https://rdrr.io/r/base/summary.html) displays one
-upper-triangular table per diagnostic, omitting the diagonal and
-redundant lower triangle. All available measures are displayed by
-default; use `metric = "relative_distance"`, a vector of measure names,
-or `metric = "ari"` for all available clustering ARIs. `digits` controls
+upper-triangular table per diagnostic, leaving the diagonal and
+redundant lower triangle blank. The empty first column and final row are
+omitted: the first method remains a row and the final method a column,
+so no comparisons are lost. Benchmark heatmaps from
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+use the same omission of both empty margins, including in faceted ARI
+displays. All available measures are displayed by default; use
+`metric = "relative_distance"`, a vector of measure names, or
+`metric = "ari"` for all available clustering ARIs. `digits` controls
 display rounding. The complete, unrounded results tibble is still
 returned invisibly, regardless of the displayed measures. These
 diagnostics are computed by
@@ -281,96 +347,60 @@ pairwise_diagnostics <- summary(distance_benchmark)
     Pairwise diagnostics (upper triangle; diagonal omitted):
 
     mad:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                3.638        1.054
-    Gower                                                 2.585
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            3.638        1.054                2.074
+    Gower                             2.585                5.663
+    Hennig--Liao                                           3.078
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     2.074               1.855
-    Gower                                         5.663               5.325
-    Hennig--Liao                                  3.078               2.740
-    Unbiased independent                                              0.553
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               2.074
-    Gower                                                   5.663
-    Hennig--Liao                                            3.078
-    Unbiased independent                                    0.000
-    Matching + z scores                                     0.553
-    Matching + z scores (weighted)
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          1.855                          2.074
+    Gower                              5.325                          5.663
+    Hennig--Liao                       2.740                          3.078
+    Unbiased independent               0.553                          0.000
+    Matching + z scores                                               0.553
 
     relative_distance:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                1.673        0.304
-    Gower                                                 1.569
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            1.673        0.304                0.414
+    Gower                             1.569                1.777
+    Hennig--Liao                                           0.687
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.414               0.384
-    Gower                                         1.777               1.765
-    Hennig--Liao                                  0.687               0.636
-    Unbiased independent                                              0.095
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.414
-    Gower                                                   1.777
-    Hennig--Liao                                            0.687
-    Unbiased independent                                    0.000
-    Matching + z scores                                     0.095
-    Matching + z scores (weighted)
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          0.384                          0.414
+    Gower                              1.765                          1.777
+    Hennig--Liao                       0.636                          0.687
+    Unbiased independent               0.095                          0.000
+    Matching + z scores                                               0.095
 
     mds_congruence:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                0.995        0.980
-    Gower                                                 0.961
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            0.995        0.980                0.997
+    Gower                             0.961                0.990
+    Hennig--Liao                                           0.987
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.997               0.984
-    Gower                                         0.990               0.968
-    Hennig--Liao                                  0.987               0.997
-    Unbiased independent                                              0.992
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.997
-    Gower                                                   0.990
-    Hennig--Liao                                            0.987
-    Unbiased independent                                    1.000
-    Matching + z scores                                     0.992
-    Matching + z scores (weighted)
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          0.984                          0.997
+    Gower                              0.968                          0.990
+    Hennig--Liao                       0.997                          0.987
+    Unbiased independent               0.992                          1.000
+    Matching + z scores                                               0.992
 
     alienation:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                0.098        0.199
-    Gower                                                 0.278
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            0.098        0.199                0.081
+    Gower                             0.278                0.141
+    Hennig--Liao                                           0.162
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.081               0.179
-    Gower                                         0.141               0.250
-    Hennig--Liao                                  0.162               0.075
-    Unbiased independent                                              0.123
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.081
-    Gower                                                   0.141
-    Hennig--Liao                                            0.162
-    Unbiased independent                                    0.000
-    Matching + z scores                                     0.123
-    Matching + z scores (weighted)                               
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          0.179                          0.081
+    Gower                              0.250                          0.141
+    Hennig--Liao                       0.075                          0.162
+    Unbiased independent               0.123                          0.000
+    Matching + z scores                                               0.123
 
 ``` r
 
@@ -390,8 +420,8 @@ pairwise_diagnostics |>
     # A tibble: 10 × 6
        method_1     method_2         mad relative_distance mds_congruence alienation
        <chr>        <chr>          <dbl>             <dbl>          <dbl>      <dbl>
-     1 Gower        Unbiased inde…  5.66             1.78           0.990     0.141
-     2 Gower        Matching + z …  5.66             1.78           0.990     0.141
+     1 Gower        Matching + z …  5.66             1.78           0.990     0.141
+     2 Gower        Unbiased inde…  5.66             1.78           0.990     0.141
      3 Gower        Matching + z …  5.33             1.76           0.968     0.250
      4 Euclidean    Gower           3.64             1.67           0.995     0.0981
      5 Gower        Hennig--Liao    2.58             1.57           0.961     0.278
@@ -410,22 +440,21 @@ than competing rankings.
 displays any diagnostic as an annotated triangular heatmap. The optional
 `label` column in `candidate_specs` supplies the axis labels.
 
-- [Relative distance](#tabset-1-1)
-- [Alienation](#tabset-1-2)
+### 5.1 Relative distance
 
-&nbsp;
+``` r
 
-- ``` r
+ggplot2::autoplot(
+  distance_benchmark,
+  metric = "relative_distance",
+  digits = 2
+)
+```
 
-  ggplot2::autoplot(
-    distance_benchmark,
-    metric = "relative_distance",
-    digits = 2
-  )
-  ```
+![Triangular heatmap of pairwise relative distances among six distance
+specifications.](benchmarking_distance_choices_files/figure-html/plot-relative-distance-1.png)
 
-  ![Triangular heatmap of pairwise relative distances among six distance
-  specifications.](benchmarking_distance_choices_files/figure-html/plot-relative-distance-1.png)
+### 5.2 Alienation
 
 ``` r
 
@@ -480,142 +509,60 @@ summary(clustering_benchmark) |>
     Pairwise diagnostics (upper triangle; diagonal omitted):
 
     mad:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                3.638        1.054
-    Gower                                                 2.585
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            3.638        1.054                2.074
+    Gower                             2.585                5.663
+    Hennig--Liao                                           3.078
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     2.074               1.855
-    Gower                                         5.663               5.325
-    Hennig--Liao                                  3.078               2.740
-    Unbiased independent                                              0.553
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               2.074
-    Gower                                                   5.663
-    Hennig--Liao                                            3.078
-    Unbiased independent                                    0.000
-    Matching + z scores                                     0.553
-    Matching + z scores (weighted)
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          1.855                          2.074
+    Gower                              5.325                          5.663
+    Hennig--Liao                       2.740                          3.078
+    Unbiased independent               0.553                          0.000
+    Matching + z scores                                               0.553
 
     relative_distance:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                1.673        0.304
-    Gower                                                 1.569
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            1.673        0.304                0.414
+    Gower                             1.569                1.777
+    Hennig--Liao                                           0.687
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.414               0.384
-    Gower                                         1.777               1.765
-    Hennig--Liao                                  0.687               0.636
-    Unbiased independent                                              0.095
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.414
-    Gower                                                   1.777
-    Hennig--Liao                                            0.687
-    Unbiased independent                                    0.000
-    Matching + z scores                                     0.095
-    Matching + z scores (weighted)
-
-    mds_congruence:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                0.995        0.980
-    Gower                                                 0.961
-    Hennig--Liao
-    Unbiased independent
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.997               0.984
-    Gower                                         0.990               0.968
-    Hennig--Liao                                  0.987               0.997
-    Unbiased independent                                              0.992
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.997
-    Gower                                                   0.990
-    Hennig--Liao                                            0.987
-    Unbiased independent                                    1.000
-    Matching + z scores                                     0.992
-    Matching + z scores (weighted)
-
-    alienation:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                0.098        0.199
-    Gower                                                 0.278
-    Hennig--Liao
-    Unbiased independent
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.081               0.179
-    Gower                                         0.141               0.250
-    Hennig--Liao                                  0.162               0.075
-    Unbiased independent                                              0.123
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.081
-    Gower                                                   0.141
-    Hennig--Liao                                            0.162
-    Unbiased independent                                    0.000
-    Matching + z scores                                     0.123
-    Matching + z scores (weighted)
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          0.384                          0.414
+    Gower                              1.765                          1.777
+    Hennig--Liao                       0.636                          0.687
+    Unbiased independent               0.095                          0.000
+    Matching + z scores                                               0.095
 
     ari_pam:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                0.911        0.924
-    Gower                                                 0.870
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            0.911        0.924                0.982
+    Gower                             0.870                0.929
+    Hennig--Liao                                           0.941
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     0.982               0.924
-    Gower                                         0.929               0.871
-    Hennig--Liao                                  0.941               0.933
-    Unbiased independent                                              0.941
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               0.982
-    Gower                                                   0.929
-    Hennig--Liao                                            0.941
-    Unbiased independent                                    1.000
-    Matching + z scores                                     0.941
-    Matching + z scores (weighted)
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          0.924                          0.982
+    Gower                              0.871                          0.929
+    Hennig--Liao                       0.933                          0.941
+    Unbiased independent               0.941                          1.000
+    Matching + z scores                                               0.941
 
     ari_spectral:
-                                   Euclidean Gower Hennig--Liao
-    Euclidean                                1.000        0.828
-    Gower                                                 0.828
-    Hennig--Liao
+                         Gower Hennig--Liao Unbiased independent
+    Euclidean            1.000        0.828                1.000
+    Gower                             0.828                1.000
+    Hennig--Liao                                           0.828
     Unbiased independent
     Matching + z scores
-    Matching + z scores (weighted)
-                                   Unbiased independent Matching + z scores
-    Euclidean                                     1.000               0.901
-    Gower                                         1.000               0.901
-    Hennig--Liao                                  0.828               0.917
-    Unbiased independent                                              0.901
-    Matching + z scores
-    Matching + z scores (weighted)
-                                   Matching + z scores (weighted)
-    Euclidean                                               1.000
-    Gower                                                   1.000
-    Hennig--Liao                                            0.828
-    Unbiased independent                                    1.000
-    Matching + z scores                                     0.901
-    Matching + z scores (weighted)                               
+                         Matching + z scores Matching + z scores (weighted)
+    Euclidean                          0.901                          1.000
+    Gower                              0.901                          1.000
+    Hennig--Liao                       0.917                          0.828
+    Unbiased independent               0.901                          1.000
+    Matching + z scores                                               0.901
 
     # A tibble: 10 × 4
        method_1             method_2                       ari_pam ari_spectral
@@ -709,28 +656,14 @@ summary(response_benchmark)
     Pairwise diagnostics (upper triangle; diagonal omitted):
 
     mad:
-             u_dep u_dep_bw u_mix
-    u_dep             0.012 1.295
-    u_dep_bw                1.289
-    u_mix
+             u_dep_bw u_mix
+    u_dep       0.012 1.295
+    u_dep_bw          1.289
 
     relative_distance:
-             u_dep u_dep_bw u_mix
-    u_dep             0.002 0.215
-    u_dep_bw                0.214
-    u_mix
-
-    mds_congruence:
-             u_dep u_dep_bw u_mix
-    u_dep             1.000 0.961
-    u_dep_bw                0.962
-    u_mix
-
-    alienation:
-             u_dep u_dep_bw u_mix
-    u_dep             0.002 0.276
-    u_dep_bw                0.275
-    u_mix                        
+             u_dep_bw u_mix
+    u_dep       0.002 0.215
+    u_dep_bw          0.214
 
 If response-aware distances are compared by predictive performance,
 their construction must occur inside each resample. Constructing them

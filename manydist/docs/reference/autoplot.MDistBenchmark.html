@@ -63,7 +63,9 @@
 <dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>
 <dd><p>Character string selecting `"mad"`, `"relative_distance"`,
 `"mds_congruence"`, `"alienation"`, or `"ari"`. A specific ARI column,
-such as `"ari_pam"`, can also be supplied.</p></dd>
+such as `"ari_pam"`, can also be supplied.
+`"mds_congruence"` and `"alienation"` require a benchmark fitted with
+`mds = TRUE`.</p></dd>
 
 
 <dt id="arg-cluster-method">cluster_method<a class="anchor" aria-label="anchor" href="#arg-cluster-method"></a></dt>
@@ -91,7 +93,10 @@ blue (`#008CFF`) for higher values, with regular-weight white cell labels. To us
 another palette, add a fill scale to the returned plot.
 Self-comparisons on the main diagonal are left blank. ARI plots use fixed
 colour limits of 0 and 1, so the same ARI has the same colour across plots.
-Negative ARIs retain their numerical labels but use the low-end colour.</p>
+Negative ARIs retain their numerical labels but use the low-end colour.
+The structurally empty first column and final row are omitted. The first
+method remains on the row axis, the final method on the column axis, and all
+pairwise values are retained, including in facets.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

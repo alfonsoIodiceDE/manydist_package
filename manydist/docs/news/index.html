@@ -35,6 +35,76 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.2" id="manydist-052">manydist 0.5.2<a class="anchor" aria-label="anchor" href="#manydist-052"></a></h2>
 <div class="section level3">
+<h3 id="dependencies-0-5-2">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-5-2"></a></h3>
+<ul><li>Removed unused imports of <code>distances</code> and <code>readr</code> and dropped unused suggested packages. <code>rsample</code> and <code>tune</code> are now optional. The nearest neighbour model registers its tuning method through <code>generics</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="indicator-based-dissimilarities-0-5-2">Indicator-based dissimilarities<a class="anchor" aria-label="anchor" href="#indicator-based-dissimilarities-0-5-2"></a></h3>
+<ul><li><p>Corrected <code>method_cat = "st_dev"</code> to sum the two inverse indicator standard deviations on a mismatch. It no longer duplicates <code>"cat_dis"</code> after ordinary variable-wise commensuration.</p></li>
+<li><p>Restored the per-variable <code>1/q</code> factor for <code>"mca"</code>, where <code>q</code> counts observed training levels. This affects raw distances and can affect distances with a binding <code>comm_eps</code>, but cancels under ordinary weighting.</p></li>
+<li><p>For custom, Hennig-Liao and unbiased specifications, factors with only one observed training level now contribute zero to both training and test-to-training distances instead of failing during dummy coding.</p></li>
+<li><p>Fixed <code>method_cat = "mca"</code> with <code>commensurable = TRUE</code>. Training and test-to-training distances now retain the category-frequency adjustment instead of reducing to simple matching. The optional <code>comm_eps</code> bound applies to each variable’s frequency-adjusted training mean.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="optional-safeguard-for-small-training-dissimilarities-0-5-2">Optional safeguard for small training dissimilarities<a class="anchor" aria-label="anchor" href="#optional-safeguard-for-small-training-dissimilarities-0-5-2"></a></h3>
+<ul><li>
+<code><a href="../reference/mdist.html">mdist()</a></code> and <code><a href="../reference/step_mdist.html">step_mdist()</a></code> accept <code>comm_eps</code> to bound variable-wise weights by <code>1 / comm_eps</code>. The default (<code>NULL</code>) leaves distances unchanged. The bound uses the scale after preprocessing and does not apply to a jointly scaled numerical block. Benchmark specifications can also supply a bound per row.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="compact-pairwise-axes-and-a-single-normalized-mad-name-0-5-2">Compact pairwise axes and a single normalized-MAD name<a class="anchor" aria-label="anchor" href="#compact-pairwise-axes-and-a-single-normalized-mad-name-0-5-2"></a></h3>
+<ul><li>Benchmark summary tables and heatmaps now omit the structurally empty first column as well as the empty final row. The first method remains on the row axis, the final method on the column axis, and all pairwise values and returned results are retained. Two successful methods produce one cell.</li>
+<li>Removed the legacy <code>mad_normalized</code> result column and plot-metric alias from LOVO diagnostics and LOVO comparisons. Use <code>relative_distance</code> exclusively. Print and summary methods no longer fall back to the old field. This is an intentional interface change; the relative-distance calculations are unchanged.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="consistent-optional-variant-names-in-lovo-comparisons-0-5-2">Consistent optional variant names in LOVO comparisons<a class="anchor" aria-label="anchor" href="#consistent-optional-variant-names-in-lovo-comparisons-0-5-2"></a></h3>
+<ul><li>
+<code><a href="../reference/compare_lovo_mdist.html">compare_lovo_mdist()</a></code> now accepts fully named, partly named, and unnamed <code>methods</code> lists, using the same label generator as <code>all_dist_method_specs(methods = ...)</code> for benchmarking. Supplied nonblank names are preserved, unnamed custom entries receive <code>custom_1</code>, <code>custom_2</code>, etc., and unnamed presets use their preset names. Generated labels avoid collisions; duplicate supplied names give an informative error.</li>
+<li>These labels are retained in the stored methods, results, summaries, and plot legends. LOVO-specific per-method arguments remain supported; no distance settings or diagnostic calculations are changed.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="optional-names-for-explicit-benchmark-specifications-0-5-2">Optional names for explicit benchmark specifications<a class="anchor" aria-label="anchor" href="#optional-names-for-explicit-benchmark-specifications-0-5-2"></a></h3>
+<ul><li>
+<code>all_dist_method_specs(methods = ...)</code> now accepts fully named, partly named, and unnamed lists. Supplied names remain unchanged; unnamed presets use their preset names and unnamed custom entries receive compact <code>custom_1</code>, <code>custom_2</code>, … labels. Missing or blank names are treated alike.</li>
+<li>Generated labels avoid collisions with every supplied name and earlier generated label. Duplicate supplied names still give an error, and all specification/argument validation remains in place. Labels are used consistently in benchmark summaries and plots; full settings remain in the specification table.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="compact-benchmark-displays-0-5-2">Compact benchmark displays<a class="anchor" aria-label="anchor" href="#compact-benchmark-displays-0-5-2"></a></h3>
+<ul><li>Benchmark <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> tables and <code>autoplot()</code> heatmaps now omit the structurally empty final row of the upper triangle. The final method remains a column and all pairwise comparisons are preserved. This also applies to truncated summary displays and faceted clustering heatmaps; <code>n = 1</code> explains that at least two methods are needed for a pairwise display.</li>
+<li>Fixed benchmark <code>autoplot()</code> default-metric selection when no <code>metric</code> is supplied; it now correctly uses <code>"relative_distance"</code>.</li>
+<li>The descriptive footer in <code>summary(MDist)</code> now wraps to the console width, keeping regular-font manuscript output within the margins without changing the diagnostics or returned object.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="optional-mds-benchmark-diagnostics-0-5-2">Optional MDS benchmark diagnostics<a class="anchor" aria-label="anchor" href="#optional-mds-benchmark-diagnostics-0-5-2"></a></h3>
+<ul><li>
+<code><a href="../reference/benchmark_mdist.html">benchmark_mdist()</a></code> now defaults to <code>mds = FALSE</code>, consistent with <code><a href="../reference/lovo_mdist.html">lovo_mdist()</a></code>. Set <code>mds = TRUE</code> to request MDS congruence and alienation; <code>dims</code> controls the representation only when MDS is enabled. The new argument is appended, preserving the positions of existing arguments.</li>
+<li>Disabled MDS performs no fitting and omits those diagnostics from returned comparisons, summaries, and plots. Requesting an unavailable MDS metric explains how to enable it. Distance and optional clustering diagnostics are unaffected; explicitly supplying <code>dims</code> while MDS is disabled gives a warning.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="reuse-explicit-distance-specifications-for-benchmarking-0-5-2">Reuse explicit distance specifications for benchmarking<a class="anchor" aria-label="anchor" href="#reuse-explicit-distance-specifications-for-benchmarking-0-5-2"></a></h3>
+<ul><li>
+<code>all_dist_method_specs(methods = variants)</code> converts a named list of distance specifications, including lists used for <code><a href="../reference/compare_lovo_mdist.html">compare_lovo_mdist()</a></code>, into a benchmark table. Each element becomes one row, its name supplies the display label, omitted custom settings follow <code><a href="../reference/mdist.html">mdist()</a></code> defaults, and optional <code>block_comm</code> settings are retained. Existing grid calls are unchanged.</li>
+<li>Explicit lists are not expanded or deduplicated. Unsupported arguments, ambiguous preset/component overrides, and mixed list/grid requests give informative errors instead of silently dropping settings.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="relevant-print-fields-only-0-5-2">Relevant print fields only<a class="anchor" aria-label="anchor" href="#relevant-print-fields-only-0-5-2"></a></h3>
+<ul><li>
+<code>MDist</code> printing now omits principal-component counts and inertia thresholds unless <code>method_num = "pc_scores"</code>. A <code>NULL</code> inertia threshold is always omitted, including when fields are explicitly selected with <code>show</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="no-redundant-numerical-scaling-under-commensurability-0-5-2">No redundant numerical scaling under commensurability<a class="anchor" aria-label="anchor" href="#no-redundant-numerical-scaling-under-commensurability-0-5-2"></a></h3>
+<ul><li>
+<code><a href="../reference/mdist.html">mdist()</a></code> now resolves its default <code>method_num = NULL</code> to <code>"none"</code> when <code>commensurable = TRUE</code>, and to <code>"std"</code> otherwise. Explicit numerical methods, including <code>"pc_scores"</code>, remain available and are not silently replaced.</li>
+<li>
+<code>u_indep</code> and <code>u_mix</code> now specify <code>"none"</code> instead of <code>"std"</code>; the redundant scaling step is removed without changing their mathematical distances. <code>euclidean</code> and <code>hl</code> retain their standard-deviation scaling, and PCA-based presets are unchanged. The recipe interface resolves named presets the same way.</li>
+<li>Commensurable custom grids use <code>"none"</code> rather than <code>"std"</code> as their canonical affine-scaling representative; the grid size is unchanged. Explicit range scaling still clips out-of-range new observations, so it is not universally equivalent to the other affine choices for test data.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="explicit-numerical-block-commensurability-0-5-2">Explicit numerical-block commensurability<a class="anchor" aria-label="anchor" href="#explicit-numerical-block-commensurability-0-5-2"></a></h3>
+<ul><li>Added <code>block_comm = FALSE</code> to <code><a href="../reference/mdist.html">mdist()</a></code> and <code><a href="../reference/step_mdist.html">step_mdist()</a></code>. With custom <code>method_num = "pc_scores"</code> and <code>commensurable = TRUE</code>, setting it to <code>TRUE</code> whitens the retained PCs and scales their complete Manhattan distance as a numerical block, targeting the original number of numerical variables. Categorical contributions retain variable-wise commensurability, and fitted numerical transformations and block weights use training data only.</li>
+<li>
+<code>u_dep_bw</code> enables these same explicit settings; its distances are unchanged. Custom benchmark specifications may include an optional <code>block_comm</code> column. Existing default specification grids and componentwise calculations are unchanged.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="simplified-direct-knn-prediction-0-5-2">Simplified direct kNN prediction<a class="anchor" aria-label="anchor" href="#simplified-direct-knn-prediction-0-5-2"></a></h3>
 <ul><li>Removed <code>dist_fun</code> from public <code><a href="../reference/knn_dist.html">knn_dist()</a></code>. Supplying <code>new_data</code> selects tabular prediction using <code><a href="../reference/mdist.html">mdist()</a></code> internally; <code>dist_args</code> passes its distance settings. Without <code>new_data</code>, <code>x</code> contains precomputed test-to-training distances. The lower-level tidymodels engine interfaces are unchanged.</li>
 </ul></div>
@@ -68,7 +138,7 @@
 <li><p>Left self-comparison tiles on the main diagonal blank. ARI heatmaps now use a fixed 0 to 1 colour scale instead of the observed range. Negative ARIs remain labelled and use the low-end colour.</p></li>
 <li><p>Changed MDS-based diagnostics in <code><a href="../reference/lovo_mdist.html">lovo_mdist()</a></code> and <code><a href="../reference/compare_lovo_mdist.html">compare_lovo_mdist()</a></code> to be opt-in. Set <code>mds = TRUE</code> to compute congruence and alienation diagnostics; <code>dims = 2</code> remains the default MDS dimensionality when MDS is requested. Distance-based LOVO diagnostics remain available by default, and clustering diagnostics remain controlled by <code>cluster_k</code>.</p></li>
 <li><p>Added compact <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> methods for <code>MDistBenchmark</code> objects. The full benchmark remains available as a tibble, while interactive output emphasizes run status and failures. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> displays one labelled upper-triangular table per diagnostic, with blank diagonal and lower triangle. Use <code>metric</code> to select measures (default: all; <code>"ari"</code> selects all available clustering ARIs), and <code>digits</code> to control rounding. It still invisibly returns the complete, unrounded pairwise-results tibble for further analysis.</p></li>
-<li><p>Removed <code>benchmark_comparisons()</code>. Use <code>pairs &lt;- summary(result)</code> instead. This is a breaking API change; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> continues to work directly on the benchmark object.</p></li>
+<li><p>Removed <code>benchmark_comparisons()</code>. Use <code>pairs &lt;- summary(result)</code> instead. This is a breaking API change; <code>autoplot()</code> continues to work directly on the benchmark object.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="distance-construction-0-5-2">Distance construction<a class="anchor" aria-label="anchor" href="#distance-construction-0-5-2"></a></h3>
@@ -77,13 +147,13 @@
 </ul></div>
 </div>
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.5.1" id="manydist-051">manydist 0.5.1<a class="anchor" aria-label="anchor" href="#manydist-051"></a></h2><p class="text-muted">CRAN release: 2026-07-23</p>
+<h2 class="pkg-version" data-toc-text="0.5.1" id="manydist-051">manydist 0.5.1<a class="anchor" aria-label="anchor" href="#manydist-051"></a></h2>
 <div class="section level3">
 <h3 id="benchmarking-and-diagnostics-0-5-1">Benchmarking and diagnostics<a class="anchor" aria-label="anchor" href="#benchmarking-and-diagnostics-0-5-1"></a></h3>
 <ul><li>Extended <code><a href="../reference/benchmark_mdist.html">benchmark_mdist()</a></code> to compare every pair of successful distance specifications using mean absolute distance differences, symmetric relative distance, multidimensional-scaling congruence, and alienation.</li>
 <li>Added optional clustering comparisons to <code><a href="../reference/benchmark_mdist.html">benchmark_mdist()</a></code>. Supplying <code>cluster_k</code> computes pairwise adjusted Rand indices for PAM, hierarchical, and/or spectral clustering; clustering is skipped when <code>cluster_k = NULL</code>.</li>
 <li>Added <code>benchmark_comparisons()</code> to extract the pairwise diagnostics stored in an <code>MDistBenchmark</code> result without recomputing the distances.</li>
-<li>Added an <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> method for <code>MDistBenchmark</code> objects, with annotated heatmaps for distance, geometry, and clustering-agreement diagnostics.</li>
+<li>Added an <code>autoplot()</code> method for <code>MDistBenchmark</code> objects, with annotated heatmaps for distance, geometry, and clustering-agreement diagnostics.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="distance-construction-and-recipe-workflows-0-5-1">Distance construction and recipe workflows<a class="anchor" aria-label="anchor" href="#distance-construction-and-recipe-workflows-0-5-1"></a></h3>
@@ -102,7 +172,7 @@
 </ul></div>
 </div>
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.5.0" id="manydist-050">manydist 0.5.0<a class="anchor" aria-label="anchor" href="#manydist-050"></a></h2><p class="text-muted">CRAN release: 2026-06-09</p>
+<h2 class="pkg-version" data-toc-text="0.5.0" id="manydist-050">manydist 0.5.0<a class="anchor" aria-label="anchor" href="#manydist-050"></a></h2>
 <div class="section level3">
 <h3 id="major-changes-0-5-0">Major changes<a class="anchor" aria-label="anchor" href="#major-changes-0-5-0"></a></h3>
 <ul><li>Expanded <code>manydist</code> from a package focused on mixed-type distance construction to a broader framework for distance-based learning with mixed-type data.</li>

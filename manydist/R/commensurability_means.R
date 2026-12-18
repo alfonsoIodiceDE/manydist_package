@@ -19,11 +19,22 @@
   .mean_categorical_training_distance(Z, delta)
 }
 
-.commensurability_denominator <- function(mean_distance) {
+.check_comm_eps <- function(comm_eps) {
+  if (!is.null(comm_eps) &&
+      (!is.numeric(comm_eps) || !is.null(dim(comm_eps)) ||
+       length(comm_eps) != 1L || !is.finite(comm_eps) || comm_eps <= 0)) {
+    stop("`comm_eps` must be NULL or a single positive finite number.",
+         call. = FALSE)
+  }
+}
+
+.commensurability_denominator <- function(mean_distance, comm_eps = NULL) {
   if (!is.finite(mean_distance) || mean_distance < 0) {
     stop("Cannot estimate a finite nonnegative training mean distance.",
          call. = FALSE)
   }
-  # An identically zero training contribution has no estimable positive scale.
+  # With a floor the same rule applies to zero and small positive means.
+  if (!is.null(comm_eps)) return(max(mean_distance, comm_eps))
+  # Without a floor, leave an identically zero training contribution unscaled.
   if (mean_distance == 0) 1 else mean_distance
 }

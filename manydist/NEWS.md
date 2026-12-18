@@ -1,5 +1,106 @@
 # manydist 0.5.2
 
+## Dependencies
+
+- Removed unused imports of `distances` and `readr` and dropped unused
+  suggested packages. `rsample` and `tune` are now optional. The nearest
+  neighbour model registers its tuning method through `generics`.
+
+## Indicator-based dissimilarities
+
+- Corrected `method_cat = "st_dev"` to sum the two inverse indicator
+  standard deviations on a mismatch. It no longer duplicates `"cat_dis"`
+  after ordinary variable-wise commensuration.
+- Restored the per-variable `1/q` factor for `"mca"`, where `q` counts
+  observed training levels. This affects raw distances and can affect
+  distances with a binding `comm_eps`, but cancels under ordinary weighting.
+- For custom, Hennig-Liao and unbiased specifications, factors with only
+  one observed training level now contribute zero to both training and
+  test-to-training distances instead of failing during dummy coding.
+
+- Fixed `method_cat = "mca"` with `commensurable = TRUE`. Training and
+  test-to-training distances now retain the category-frequency adjustment
+  instead of reducing to simple matching. The optional `comm_eps` bound
+  applies to each variable's frequency-adjusted training mean.
+
+## Optional safeguard for small training dissimilarities
+
+- `mdist()` and `step_mdist()` accept `comm_eps` to bound variable-wise
+  weights by `1 / comm_eps`. The default (`NULL`) leaves distances unchanged.
+  The bound uses the scale after preprocessing and does not apply to a
+  jointly scaled numerical block. Benchmark specifications can also supply
+  a bound per row.
+
+## Compact pairwise axes and a single normalized-MAD name
+
+- Benchmark summary tables and heatmaps now omit the structurally empty first
+  column as well as the empty final row. The first method remains on the row
+  axis, the final method on the column axis, and all pairwise values and
+  returned results are retained. Two successful methods produce one cell.
+- Removed the legacy `mad_normalized` result column and plot-metric alias from
+  LOVO diagnostics and LOVO comparisons. Use `relative_distance` exclusively.
+  Print and summary methods no longer fall back to the old field. This is an
+  intentional interface change; the relative-distance calculations are unchanged.
+
+## Consistent optional variant names in LOVO comparisons
+
+- `compare_lovo_mdist()` now accepts fully named, partly named, and unnamed
+  `methods` lists, using the same label generator as
+  `all_dist_method_specs(methods = ...)` for benchmarking. Supplied nonblank
+  names are preserved, unnamed custom entries receive `custom_1`, `custom_2`,
+  etc., and unnamed presets use their preset names. Generated labels avoid
+  collisions; duplicate supplied names give an informative error.
+- These labels are retained in the stored methods, results, summaries, and
+  plot legends. LOVO-specific per-method arguments remain supported; no
+  distance settings or diagnostic calculations are changed.
+
+## Optional names for explicit benchmark specifications
+
+- `all_dist_method_specs(methods = ...)` now accepts fully named, partly
+  named, and unnamed lists. Supplied names remain unchanged; unnamed presets
+  use their preset names and unnamed custom entries receive compact
+  `custom_1`, `custom_2`, ... labels. Missing or blank names are treated alike.
+- Generated labels avoid collisions with every supplied name and earlier
+  generated label. Duplicate supplied names still give an error, and all
+  specification/argument validation remains in place. Labels are used
+  consistently in benchmark summaries and plots; full settings remain in the
+  specification table.
+
+## Compact benchmark displays
+
+- Benchmark `summary()` tables and `autoplot()` heatmaps now omit the
+  structurally empty final row of the upper triangle. The final method remains
+  a column and all pairwise comparisons are preserved. This also applies to
+  truncated summary displays and faceted clustering heatmaps; `n = 1` explains
+  that at least two methods are needed for a pairwise display.
+- Fixed benchmark `autoplot()` default-metric selection when no `metric` is
+  supplied; it now correctly uses `"relative_distance"`.
+- The descriptive footer in `summary(MDist)` now wraps to the console width,
+  keeping regular-font manuscript output within the margins without changing
+  the diagnostics or returned object.
+
+## Optional MDS benchmark diagnostics
+
+- `benchmark_mdist()` now defaults to `mds = FALSE`, consistent with
+  `lovo_mdist()`. Set `mds = TRUE` to request MDS congruence and alienation;
+  `dims` controls the representation only when MDS is enabled. The new
+  argument is appended, preserving the positions of existing arguments.
+- Disabled MDS performs no fitting and omits those diagnostics from returned
+  comparisons, summaries, and plots. Requesting an unavailable MDS metric
+  explains how to enable it. Distance and optional clustering diagnostics are
+  unaffected; explicitly supplying `dims` while MDS is disabled gives a warning.
+
+## Reuse explicit distance specifications for benchmarking
+
+- `all_dist_method_specs(methods = variants)` converts a named list of distance
+  specifications, including lists used for `compare_lovo_mdist()`, into a
+  benchmark table. Each element becomes one row, its name supplies the display
+  label, omitted custom settings follow `mdist()` defaults, and optional
+  `block_comm` settings are retained. Existing grid calls are unchanged.
+- Explicit lists are not expanded or deduplicated. Unsupported arguments,
+  ambiguous preset/component overrides, and mixed list/grid requests give
+  informative errors instead of silently dropping settings.
+
 ## Relevant print fields only
 
 - `MDist` printing now omits principal-component counts and inertia thresholds

@@ -11,13 +11,16 @@ distance measures for numerical, categorical, and mixed-type data.
 
 ## Installation
 
+This site documents **manydist 0.5.2**. To install the latest CRAN
+release:
+
 ``` r
 
-# install.packages("palmerpenguins")
-install.packages("manydist")
+install.packages(c("manydist", "palmerpenguins"))
 ```
 
-You can also install the development version from GitHub:
+If `packageVersion("manydist")` reports an earlier version, you can
+install the development version from GitHub:
 
 ``` r
 
@@ -25,7 +28,16 @@ You can also install the development version from GitHub:
 remotes::install_github("alfonsoIodiceDE/manydist_package", subdir = "manydist")
 ```
 
-### Initialization
+For the [nearest-neighbour
+workflow](https://alfonsoiodicede.github.io/manydist_package/articles/knn_workflows.md),
+also install the packages used for resampling, tuning and evaluation:
+
+``` r
+
+install.packages(c("rsample", "workflows", "tune", "yardstick"))
+```
+
+## Setup
 
 ``` r
 
@@ -42,10 +54,13 @@ The main function in `manydist` is
 It computes dissimilarities for numerical, categorical, and mixed-type
 data.
 
+We use the `penguins` data from the `palmerpenguins` package.
+
 ``` r
 
-penguins_small <- penguins |>
-  select(-year) |> drop_na()
+penguins_small <- palmerpenguins::penguins |>
+  select(-year) |>
+  drop_na()
 ```
 
 A mixed-type dissimilarity can be computed with a preset. For example,
@@ -53,10 +68,29 @@ A mixed-type dissimilarity can be computed with a preset. For example,
 
 ``` r
 
-D <- penguins_small |> select(-species) |> 
+D <- penguins_small |>
+  select(-species) |>
   mdist(preset = "gower")
 
-as.matrix(D$distance)[1:5,1:5] |> round(digits=2)
+D
+```
+
+``` R
+## MDist object
+##   preset : gower
+##   number of observations : 333
+##   number of continuous variables   : 4
+##   number of categorical variables   : 2
+##   parameters:
+##     - commensurability adjustment: FALSE
+```
+
+The resulting dissimilarity matrix can be inspected as follows.
+
+``` r
+
+as.matrix(D$distance)[1:5, 1:5] |>
+  round(digits = 2)
 ```
 
 ``` R
@@ -74,20 +108,21 @@ as an ordinary predictor.
 
 ``` r
 
-D_resp <- penguins_small |> mdist(
-  response = species,
-  preset = "u_dep"
-)
+D_resp <- penguins_small |>
+  mdist(
+    response = species,
+    preset = "u_dep"
+  )
 
 D_resp
 ```
 
 ``` R
 ## MDist object
-##   preset : u_dep 
-##   number of observations : 333 
-##   number of continuous variables   : 4 
-##   number of categorical variables   : 2 
+##   preset : u_dep
+##   number of observations : 333
+##   number of continuous variables   : 4
+##   number of categorical variables   : 2
 ##   parameters:
 ##     - categorical method: tvd
 ##     - numerical preprocessing: pc_scores
@@ -106,48 +141,92 @@ a numerical preprocessing method, and a commensurability rule.
 
 ``` r
 
-D_custom <- mdist(penguins_small |> select(-species),
-                  preset = "custom",
-                  method_cat = "matching",
-                  method_num = "std",
-                  commensurable = TRUE
-)
+D_custom <- penguins_small |>
+  select(-species) |>
+  mdist(
+    preset = "custom",
+    method_cat = "matching",
+    method_num = "std",
+    commensurable = TRUE
+  )
 
 D_custom
 ```
 
 ``` R
 ## MDist object
-##   preset : custom 
-##   number of observations : 333 
-##   number of continuous variables   : 4 
-##   number of categorical variables   : 2 
+##   preset : custom
+##   number of observations : 333
+##   number of continuous variables   : 4
+##   number of categorical variables   : 2
 ##   parameters:
 ##     - categorical method: matching
 ##     - numerical preprocessing: std
 ##     - commensurability adjustment: TRUE
-##     - number of principal components: 6
-##     - inertia threshold: NULL
 ```
 
 # Package index
 
-## All functions
+## Distance construction
 
-- [`all_dist_method_specs()`](https://alfonsoiodicede.github.io/manydist_package/reference/all_dist_method_specs.md)
-  : Create a grid of \`mdist()\` method specifications
-- [`autoplot(`*`<MDistBenchmark>`*`)`](https://alfonsoiodicede.github.io/manydist_package/reference/autoplot.MDistBenchmark.md)
-  : Plot pairwise distance benchmark comparisons
-- [`benchmark_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/benchmark_mdist.md)
-  : Benchmark and compare multiple \`mdist()\` specifications
-- [`compare_lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/compare_lovo_mdist.md)
-  : Compare LOVO diagnostics across multiple distance specifications
-- [`congruence_coeff()`](https://alfonsoiodicede.github.io/manydist_package/reference/congruence_coeff.md)
-  : Congruence coefficient between two configurations
+- [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
+  : Mixed-type dissimilarities for distance-based learning
 - [`dist_methods_tbl()`](https://alfonsoiodicede.github.io/manydist_package/reference/dist_methods_tbl.md)
   : List available \`manydist\` methods
 - [`dist_methods_tbl_cat()`](https://alfonsoiodicede.github.io/manydist_package/reference/dist_methods_tbl_cat.md)
   : List available categorical dissimilarities
+- [`response_aware_methods()`](https://alfonsoiodicede.github.io/manydist_package/reference/response_aware_methods.md)
+  : List response-aware methods
+- [`all_dist_method_specs()`](https://alfonsoiodicede.github.io/manydist_package/reference/all_dist_method_specs.md)
+  : Create a grid or table of \`mdist()\` method specifications
+
+## Diagnostics and benchmarking
+
+- [`lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/lovo_mdist.md)
+  : Leave-one-variable-out diagnostics for distance-based variable
+  importance
+- [`compare_lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/compare_lovo_mdist.md)
+  : Compare LOVO diagnostics across multiple distance specifications
+- [`lovo_method_spec()`](https://alfonsoiodicede.github.io/manydist_package/reference/lovo_method_spec.md)
+  : Create a LOVO method specification for \`compare_lovo_mdist()\`
+- [`benchmark_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/benchmark_mdist.md)
+  : Benchmark and compare multiple \`mdist()\` specifications
+- [`summary(`*`<MDistBenchmark>`*`)`](https://alfonsoiodicede.github.io/manydist_package/reference/summary.MDistBenchmark.md)
+  : Summarize a distance benchmark
+- [`autoplot(`*`<MDistBenchmark>`*`)`](https://alfonsoiodicede.github.io/manydist_package/reference/autoplot.MDistBenchmark.md)
+  : Plot pairwise distance benchmark comparisons
+- [`congruence_coeff()`](https://alfonsoiodicede.github.io/manydist_package/reference/congruence_coeff.md)
+  : Congruence coefficient between two configurations
+
+## Prediction and workflows
+
+- [`knn_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/knn_dist.md)
+  : Direct nearest-neighbour prediction
+- [`fit_knn_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/nearest_neighbor_dist.md)
+  [`predict_knn_dist_class()`](https://alfonsoiodicede.github.io/manydist_package/reference/nearest_neighbor_dist.md)
+  [`predict_knn_dist_prob()`](https://alfonsoiodicede.github.io/manydist_package/reference/nearest_neighbor_dist.md)
+  [`predict_knn_dist_reg()`](https://alfonsoiodicede.github.io/manydist_package/reference/nearest_neighbor_dist.md)
+  [`nearest_neighbor_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/nearest_neighbor_dist.md)
+  [`tunable(`*`<nearest_neighbor_dist>`*`)`](https://alfonsoiodicede.github.io/manydist_package/reference/nearest_neighbor_dist.md)
+  : Distance-based nearest-neighbour model
+- [`step_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/step_mdist.md)
+  : Add manydist dissimilarities to a recipe
+- [`make_mdist_recipe()`](https://alfonsoiodicede.github.io/manydist_package/reference/make_mdist_recipe.md)
+  : Build a recipe that computes mdist-based distance features
+
+## Clustering
+
+- [`pam_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/pam_dist.md)
+  : PAM clustering specification based on manydist dissimilarities
+- [`spectral_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/spectral_dist.md)
+  : Spectral clustering specification based on manydist dissimilarities
+- [`spectral_from_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/spectral_from_dist.md)
+  : Spectral clustering from a distance matrix
+
+## Data and simulation
+
+- [`wdi_2022`](https://alfonsoiodicede.github.io/manydist_package/reference/wdi_2022.md)
+  : Selected World Development Indicators for 2022
 - [`fifa_nl`](https://alfonsoiodicede.github.io/manydist_package/reference/fifa_nl.md)
   : FIFA 21 Player Data - Dutch League
 - [`gen_mixed()`](https://alfonsoiodicede.github.io/manydist_package/reference/gen_mixed.md)
@@ -155,33 +234,6 @@ D_custom
 - [`generate_dataset()`](https://alfonsoiodicede.github.io/manydist_package/reference/generate_dataset.md)
   : generate toy mixed datasets for the supplementary material: figures
   1 to 3
-- [`knn_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/knn_dist.md)
-  : Direct nearest-neighbour prediction
-- [`lovo_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/lovo_mdist.md)
-  : Leave-one-variable-out diagnostics for distance-based variable
-  importance
-- [`lovo_method_spec()`](https://alfonsoiodicede.github.io/manydist_package/reference/lovo_method_spec.md)
-  : Create a LOVO method specification for \`compare_lovo_mdist()\`
-- [`make_mdist_recipe()`](https://alfonsoiodicede.github.io/manydist_package/reference/make_mdist_recipe.md)
-  : Build a recipe that computes mdist-based distance features
-- [`mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist.md)
-  : Mixed-type dissimilarities for distance-based learning
-- [`mdist_summary_impl()`](https://alfonsoiodicede.github.io/manydist_package/reference/mdist_summary_impl.md)
-  : Internal: summary method implementation for MDist R6 objects
-- [`pam_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/pam_dist.md)
-  : PAM clustering specification based on manydist dissimilarities
-- [`response_aware_methods()`](https://alfonsoiodicede.github.io/manydist_package/reference/response_aware_methods.md)
-  : List response-aware methods
-- [`spectral_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/spectral_dist.md)
-  : Spectral clustering specification based on manydist dissimilarities
-- [`spectral_from_dist()`](https://alfonsoiodicede.github.io/manydist_package/reference/spectral_from_dist.md)
-  : Spectral clustering from a distance matrix
-- [`step_mdist()`](https://alfonsoiodicede.github.io/manydist_package/reference/step_mdist.md)
-  : Add manydist dissimilarities to a recipe
-- [`summary(`*`<MDistBenchmark>`*`)`](https://alfonsoiodicede.github.io/manydist_package/reference/summary.MDistBenchmark.md)
-  : Summarize a distance benchmark
-- [`wdi_2022`](https://alfonsoiodicede.github.io/manydist_package/reference/wdi_2022.md)
-  : Selected World Development Indicators for 2022
 
 # Articles
 

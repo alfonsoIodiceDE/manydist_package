@@ -38,13 +38,12 @@ Description: Provides tools for constructing, computing, and using distance
 URL: https://alfonsoiodicede.github.io/manydist_package/,
     https://github.com/alfonsoIodiceDE/manydist_package/tree/main/manydist
 BugReports: https://github.com/alfonsoIodiceDE/manydist_package/issues
-Imports: aricode, cluster, clusterGeneration, data.table, dials, distances, dplyr, entropy, fastDummies, 
-          forcats, fpc, generics, ggplot2, kdml, 
-          magrittr, Matrix, parsnip, philentropy, purrr, 
-          readr, recipes, rlang, rsample, stats,
-          tibble, tidyr, tidyselect, tune
+Imports: aricode, cluster, clusterGeneration, data.table, dials, dplyr,
+          entropy, fastDummies, forcats, fpc, generics (>= 0.1.0), ggplot2,
+          kdml, magrittr, Matrix, parsnip, philentropy, purrr, recipes,
+          rlang, stats, tibble, tidyr, tidyselect
 Depends: R (>= 4.5.0)
-Suggests: arules, clustMixType, FD, klaR, mclust, palmerpenguins, parallelDist, StatMatch, testthat (>= 3.0.0), workflows, workflowsets
+Suggests: mclust, palmerpenguins, rsample, testthat (>= 3.0.0), tune, workflows
 License: GPL-3
 Encoding: UTF-8
 LazyData: true

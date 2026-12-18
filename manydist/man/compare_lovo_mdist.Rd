@@ -17,24 +17,26 @@ compare_lovo_mdist(
 \arguments{
 \item{x}{A data frame or tibble containing the predictors.}
 
-\item{methods}{A **named list** describing the distance specifications
-to compare. Each element must be a list of arguments passed to
-\code{\link{lovo_mdist}}.
+\item{methods}{A list describing the distance specifications to compare.
+Each element must be a list of arguments passed to \code{\link{lovo_mdist}}.
+Outer names are optional: supplied nonblank names are preserved and must be
+unique; unnamed custom specifications receive \code{custom_1},
+\code{custom_2}, and so on, and unnamed presets use their preset names.
+Missing, \code{NA}, empty, and whitespace-only names are treated as unnamed.
+Generated labels avoid collisions with all supplied names and earlier
+generated labels, just as in \code{\link{all_dist_method_specs}}.
 
 For example:
 
 \preformatted{
 methods = list(
-  gower = list(preset = "gower"),
-  u_dep = list(preset = "unbiased_dependent"),
-  custom = list(
-    preset = "custom",
-    method_cat = "matching",
-    method_num = "std",
-    commensurable = TRUE
-  )
+  `My distance` = list(method_cat = "matching", commensurable = TRUE),
+  list(method_cat = "matching", method_num = "robust", commensurable = FALSE),
+  list(preset = "gower")
 )
-}}
+}
+The labels for this example are \code{My distance}, \code{custom_1}, and
+\code{gower}. Naming does not change the distance settings or computations.}
 
 \item{mds}{Logical. If `TRUE`, compute MDS-based congruence and alienation
 diagnostics for every distance specification. The default is `FALSE`.}
@@ -59,7 +61,8 @@ An object of class \code{MDistLOVOCompare} containing:
 
 \describe{
 \item{results}{A tibble with one row per method-variable combination.}
-\item{methods}{The list of distance specifications used.}
+\item{methods}{The list of distance specifications used, with supplied or
+generated display names.}
 \item{mds}{Whether MDS diagnostics were computed.}
 \item{dims}{Number of MDS dimensions used, or `NULL` when `mds = FALSE`.}
 \item{n_obs}{Number of observations in the dataset.}

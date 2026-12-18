@@ -1,0 +1,48 @@
+<script>
+(() => {
+  function fitCurrentSlide() {
+    if (document.documentElement.classList.contains("print-pdf")) return;
+
+    const slide = Reveal.getCurrentSlide();
+    const body = slide?.querySelector(":scope > .slide-body");
+    const title = slide?.querySelector(":scope > h2");
+    if (!body || !title || slide.classList.contains("scrollable")) return;
+
+    const slideStyle = getComputedStyle(slide);
+    const titleStyle = getComputedStyle(title);
+    const availableHeight = slide.closest(".slides").clientHeight
+      - parseFloat(slideStyle.paddingTop) - parseFloat(slideStyle.paddingBottom)
+      - title.offsetHeight - parseFloat(titleStyle.marginTop) - parseFloat(titleStyle.marginBottom);
+    if (availableHeight <= 0) return;
+
+    body.style.removeProperty("font-size");
+    const fits = height => body.scrollHeight <= height && body.scrollWidth <= body.clientWidth + 1;
+
+    if (!fits(availableHeight)) {
+      for (const size of ["95%", "90%"]) {
+        body.style.fontSize = size;
+        if (fits(availableHeight)) break;
+      }
+    } else if (fits(availableHeight * 0.8) && !body.querySelector("img, video, iframe, svg, canvas")) {
+      for (const size of ["118%", "110%"]) {
+        body.style.fontSize = size;
+        if (fits(availableHeight * 0.85)) return;
+      }
+      body.style.removeProperty("font-size");
+    }
+  }
+
+  let frame;
+  const scheduleFit = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(fitCurrentSlide);
+  };
+
+  for (const event of ["ready", "slidechanged", "resize", "fragmentshown", "fragmenthidden"]) {
+    Reveal.on(event, scheduleFit);
+  }
+  Reveal.getRevealElement().addEventListener("load", scheduleFit, true);
+  document.fonts?.addEventListener("loadingdone", scheduleFit);
+  if (Reveal.isReady()) scheduleFit();
+})();
+</script>

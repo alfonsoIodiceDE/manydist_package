@@ -16,6 +16,44 @@ home:
   - text: Browse source code
     href: https://github.com/alfonsoIodiceDE/manydist_package/tree/main/manydist
 
+reference:
+- title: Distance construction
+  contents:
+  - mdist
+  - dist_methods_tbl
+  - dist_methods_tbl_cat
+  - response_aware_methods
+  - all_dist_method_specs
+- title: Diagnostics and benchmarking
+  contents:
+  - lovo_mdist
+  - compare_lovo_mdist
+  - lovo_method_spec
+  - benchmark_mdist
+  - summary.MDistBenchmark
+  - autoplot.MDistBenchmark
+  - congruence_coeff
+- title: Prediction and workflows
+  contents:
+  - knn_dist
+  - nearest_neighbor_dist
+  - step_mdist
+  - make_mdist_recipe
+- title: Clustering
+  contents:
+  - pam_dist
+  - spectral_dist
+  - spectral_from_dist
+- title: Data and simulation
+  contents:
+  - wdi_2022
+  - fifa_nl
+  - gen_mixed
+  - generate_dataset
+- title: internal
+  contents:
+  - mdist_summary_impl
+
 articles:
 - title: internal
   contents:

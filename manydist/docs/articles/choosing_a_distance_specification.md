@@ -192,8 +192,6 @@ d_custom
         - categorical method: matching
         - numerical preprocessing: std
         - commensurability adjustment: TRUE
-        - number of principal components: 6
-        - inertia threshold: NULL
 
 Here, categorical variables are compared using matching dissimilarities,
 numerical variables are standardized, and variable-wise contributions

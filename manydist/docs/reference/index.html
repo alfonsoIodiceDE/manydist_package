@@ -32,7 +32,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="all-functions">All functions<a class="anchor" aria-label="anchor" href="#all-functions"></a></h2>
+      <h2 id="distance-construction">Distance construction<a class="anchor" aria-label="anchor" href="#distance-construction"></a></h2>
 
 
 
@@ -43,38 +43,10 @@
 
       <dl><dt>
 
-          <code><a href="all_dist_method_specs.html">all_dist_method_specs()</a></code>
+          <code><a href="mdist.html">mdist()</a></code>
 
         </dt>
-        <dd>Create a grid of `mdist()` method specifications</dd>
-
-        <dt>
-
-          <code><a href="autoplot.MDistBenchmark.html">autoplot(<i>&lt;MDistBenchmark&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Plot pairwise distance benchmark comparisons</dd>
-
-        <dt>
-
-          <code><a href="benchmark_mdist.html">benchmark_mdist()</a></code>
-
-        </dt>
-        <dd>Benchmark and compare multiple `mdist()` specifications</dd>
-
-        <dt>
-
-          <code><a href="compare_lovo_mdist.html">compare_lovo_mdist()</a></code>
-
-        </dt>
-        <dd>Compare LOVO diagnostics across multiple distance specifications</dd>
-
-        <dt>
-
-          <code><a href="congruence_coeff.html">congruence_coeff()</a></code>
-
-        </dt>
-        <dd>Congruence coefficient between two configurations</dd>
+        <dd>Mixed-type dissimilarities for distance-based learning</dd>
 
         <dt>
 
@@ -89,6 +61,161 @@
 
         </dt>
         <dd>List available categorical dissimilarities</dd>
+
+        <dt>
+
+          <code><a href="response_aware_methods.html">response_aware_methods()</a></code>
+
+        </dt>
+        <dd>List response-aware methods</dd>
+
+        <dt>
+
+          <code><a href="all_dist_method_specs.html">all_dist_method_specs()</a></code>
+
+        </dt>
+        <dd>Create a grid or table of `mdist()` method specifications</dd>
+      </dl></div><div class="section level2">
+      <h2 id="diagnostics-and-benchmarking">Diagnostics and benchmarking<a class="anchor" aria-label="anchor" href="#diagnostics-and-benchmarking"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="lovo_mdist.html">lovo_mdist()</a></code>
+
+        </dt>
+        <dd>Leave-one-variable-out diagnostics for distance-based variable importance</dd>
+
+        <dt>
+
+          <code><a href="compare_lovo_mdist.html">compare_lovo_mdist()</a></code>
+
+        </dt>
+        <dd>Compare LOVO diagnostics across multiple distance specifications</dd>
+
+        <dt>
+
+          <code><a href="lovo_method_spec.html">lovo_method_spec()</a></code>
+
+        </dt>
+        <dd>Create a LOVO method specification for `compare_lovo_mdist()`</dd>
+
+        <dt>
+
+          <code><a href="benchmark_mdist.html">benchmark_mdist()</a></code>
+
+        </dt>
+        <dd>Benchmark and compare multiple `mdist()` specifications</dd>
+
+        <dt>
+
+          <code><a href="summary.MDistBenchmark.html">summary(<i>&lt;MDistBenchmark&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Summarize a distance benchmark</dd>
+
+        <dt>
+
+          <code><a href="autoplot.MDistBenchmark.html">autoplot(<i>&lt;MDistBenchmark&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot pairwise distance benchmark comparisons</dd>
+
+        <dt>
+
+          <code><a href="congruence_coeff.html">congruence_coeff()</a></code>
+
+        </dt>
+        <dd>Congruence coefficient between two configurations</dd>
+      </dl></div><div class="section level2">
+      <h2 id="prediction-and-workflows">Prediction and workflows<a class="anchor" aria-label="anchor" href="#prediction-and-workflows"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="knn_dist.html">knn_dist()</a></code>
+
+        </dt>
+        <dd>Direct nearest-neighbour prediction</dd>
+
+        <dt>
+
+          <code><a href="nearest_neighbor_dist.html">fit_knn_dist()</a></code> <code><a href="nearest_neighbor_dist.html">predict_knn_dist_class()</a></code> <code><a href="nearest_neighbor_dist.html">predict_knn_dist_prob()</a></code> <code><a href="nearest_neighbor_dist.html">predict_knn_dist_reg()</a></code> <code><a href="nearest_neighbor_dist.html">nearest_neighbor_dist()</a></code> <code><a href="nearest_neighbor_dist.html">tunable(<i>&lt;nearest_neighbor_dist&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Distance-based nearest-neighbour model</dd>
+
+        <dt>
+
+          <code><a href="step_mdist.html">step_mdist()</a></code>
+
+        </dt>
+        <dd>Add manydist dissimilarities to a recipe</dd>
+
+        <dt>
+
+          <code><a href="make_mdist_recipe.html">make_mdist_recipe()</a></code>
+
+        </dt>
+        <dd>Build a recipe that computes mdist-based distance features</dd>
+      </dl></div><div class="section level2">
+      <h2 id="clustering">Clustering<a class="anchor" aria-label="anchor" href="#clustering"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="pam_dist.html">pam_dist()</a></code>
+
+        </dt>
+        <dd>PAM clustering specification based on manydist dissimilarities</dd>
+
+        <dt>
+
+          <code><a href="spectral_dist.html">spectral_dist()</a></code>
+
+        </dt>
+        <dd>Spectral clustering specification based on manydist dissimilarities</dd>
+
+        <dt>
+
+          <code><a href="spectral_from_dist.html">spectral_from_dist()</a></code>
+
+        </dt>
+        <dd>Spectral clustering from a distance matrix</dd>
+      </dl></div><div class="section level2">
+      <h2 id="data-and-simulation">Data and simulation<a class="anchor" aria-label="anchor" href="#data-and-simulation"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="wdi_2022.html">wdi_2022</a></code>
+
+        </dt>
+        <dd>Selected World Development Indicators for 2022</dd>
 
         <dt>
 
@@ -110,99 +237,9 @@
 
         </dt>
         <dd>generate toy mixed datasets for the supplementary material: figures 1 to 3</dd>
-
-        <dt>
-
-          <code><a href="knn_dist.html">knn_dist()</a></code>
-
-        </dt>
-        <dd>Direct nearest-neighbour prediction</dd>
-
-        <dt>
-
-          <code><a href="lovo_mdist.html">lovo_mdist()</a></code>
-
-        </dt>
-        <dd>Leave-one-variable-out diagnostics for distance-based variable importance</dd>
-
-        <dt>
-
-          <code><a href="lovo_method_spec.html">lovo_method_spec()</a></code>
-
-        </dt>
-        <dd>Create a LOVO method specification for `compare_lovo_mdist()`</dd>
-
-        <dt>
-
-          <code><a href="make_mdist_recipe.html">make_mdist_recipe()</a></code>
-
-        </dt>
-        <dd>Build a recipe that computes mdist-based distance features</dd>
-
-        <dt>
-
-          <code><a href="mdist.html">mdist()</a></code>
-
-        </dt>
-        <dd>Mixed-type dissimilarities for distance-based learning</dd>
-
-        <dt>
-
-          <code><a href="mdist_summary_impl.html">mdist_summary_impl()</a></code>
-
-        </dt>
-        <dd>Internal: summary method implementation for MDist R6 objects</dd>
-
-        <dt>
-
-          <code><a href="pam_dist.html">pam_dist()</a></code>
-
-        </dt>
-        <dd>PAM clustering specification based on manydist dissimilarities</dd>
-
-        <dt>
-
-          <code><a href="response_aware_methods.html">response_aware_methods()</a></code>
-
-        </dt>
-        <dd>List response-aware methods</dd>
-
-        <dt>
-
-          <code><a href="spectral_dist.html">spectral_dist()</a></code>
-
-        </dt>
-        <dd>Spectral clustering specification based on manydist dissimilarities</dd>
-
-        <dt>
-
-          <code><a href="spectral_from_dist.html">spectral_from_dist()</a></code>
-
-        </dt>
-        <dd>Spectral clustering from a distance matrix</dd>
-
-        <dt>
-
-          <code><a href="step_mdist.html">step_mdist()</a></code>
-
-        </dt>
-        <dd>Add manydist dissimilarities to a recipe</dd>
-
-        <dt>
-
-          <code><a href="summary.MDistBenchmark.html">summary(<i>&lt;MDistBenchmark&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Summarize a distance benchmark</dd>
-
-        <dt>
-
-          <code><a href="wdi_2022.html">wdi_2022</a></code>
-
-        </dt>
-        <dd>Selected World Development Indicators for 2022</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

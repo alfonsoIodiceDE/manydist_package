@@ -138,14 +138,14 @@ lovo_gower$results |>
   kableExtra::kable_styling(full_width = FALSE)
 ```
 
-| variable | variable_type | mad_importance | cc_importance | mds_congruence | ac_importance | mad_normalized | relative_distance |
-|:---|:---|---:|---:|---:|---:|---:|---:|
-| island | categorical | 0.085 | 0.978 | 0.978 | 0.207 | 0.292 | 0.292 |
-| bill_length_mm | numeric | 0.036 | 0.997 | 0.997 | 0.073 | 0.123 | 0.123 |
-| bill_depth_mm | numeric | 0.031 | 0.996 | 0.996 | 0.091 | 0.107 | 0.107 |
-| flipper_length_mm | numeric | 0.030 | 0.996 | 0.996 | 0.089 | 0.102 | 0.102 |
-| body_mass_g | numeric | 0.029 | 0.997 | 0.997 | 0.074 | 0.100 | 0.100 |
-| sex | categorical | 0.081 | 0.938 | 0.938 | 0.347 | 0.277 | 0.277 |
+| variable | variable_type | mad_importance | cc_importance | mds_congruence | ac_importance | relative_distance |
+|:---|:---|---:|---:|---:|---:|---:|
+| island | categorical | 0.085 | 0.978 | 0.978 | 0.207 | 0.292 |
+| bill_length_mm | numeric | 0.036 | 0.997 | 0.997 | 0.073 | 0.123 |
+| bill_depth_mm | numeric | 0.031 | 0.996 | 0.996 | 0.091 | 0.107 |
+| flipper_length_mm | numeric | 0.030 | 0.996 | 0.996 | 0.089 | 0.102 |
+| body_mass_g | numeric | 0.029 | 0.997 | 0.997 | 0.074 | 0.100 |
+| sex | categorical | 0.081 | 0.938 | 0.938 | 0.347 | 0.277 |
 
 ## 3 Interpreting the output
 
@@ -376,14 +376,14 @@ lovo_response$results |>
   kableExtra::kable_styling(full_width = FALSE)
 ```
 
-| variable | variable_type | mad_importance | mad_normalized | relative_distance |
-|:---|:---|---:|---:|---:|
-| island | categorical | 1.000 | 0.166 | 0.166 |
-| bill_length_mm | numeric | 1.005 | 0.167 | 0.167 |
-| bill_depth_mm | numeric | 1.003 | 0.167 | 0.167 |
-| flipper_length_mm | numeric | 1.001 | 0.167 | 0.167 |
-| body_mass_g | numeric | 1.003 | 0.167 | 0.167 |
-| sex | categorical | 1.000 | 0.166 | 0.166 |
+| variable          | variable_type | mad_importance | relative_distance |
+|:------------------|:--------------|---------------:|------------------:|
+| island            | categorical   |          1.000 |             0.166 |
+| bill_length_mm    | numeric       |          1.005 |             0.167 |
+| bill_depth_mm     | numeric       |          1.003 |             0.167 |
+| flipper_length_mm | numeric       |          1.001 |             0.167 |
+| body_mass_g       | numeric       |          1.003 |             0.167 |
+| sex               | categorical   |          1.000 |             0.166 |
 
 For example, the relative-distance contribution can be visualized as
 follows.
@@ -453,7 +453,7 @@ lovo_compare
     3 gower           bill_length_mm numeric                   0.123         0.0359
     4 u_indep         island         categorical               0.167         1.00
     5 u_indep         bill_length_mm numeric                   0.167         1.00
-    6 u_indep         body_mass_g    numeric                   0.167         1
+    6 u_indep         body_mass_g    numeric                   0.167         1.00
     7 custom_matching island         categorical               0.167         1.00
     8 custom_matching bill_length_mm numeric                   0.167         1.00
     9 custom_matching body_mass_g    numeric                   0.167         1     
@@ -573,7 +573,7 @@ lovo_compare_cluster
     3 gower   bill_le… numeric                   0.123         0.0359         0.0789
     4 u_indep island   categorical               0.167         1.00           0.0359
     5 u_indep bill_le… numeric                   0.167         1.00           0
-    6 u_indep body_ma… numeric                   0.167         1              0
+    6 u_indep body_ma… numeric                   0.167         1.00           0
     7 custom… island   categorical               0.167         1.00           0.0359
     8 custom… bill_le… numeric                   0.167         1.00           0
     9 custom… body_ma… numeric                   0.167         1              0

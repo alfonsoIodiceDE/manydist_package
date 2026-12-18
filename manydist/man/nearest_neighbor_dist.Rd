@@ -79,7 +79,9 @@ normally do not need to call them directly.
 For direct prediction from distances or tabular predictors, use [knn_dist()].
 }
 \examples{
-if (requireNamespace("palmerpenguins", quietly = TRUE)) {
+if (requireNamespace("palmerpenguins", quietly = TRUE) &&
+    requireNamespace("rsample", quietly = TRUE) &&
+    requireNamespace("workflows", quietly = TRUE)) {
   data("penguins", package = "palmerpenguins")
 
   penguins_small <- palmerpenguins::penguins |>

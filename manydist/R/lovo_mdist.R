@@ -305,7 +305,6 @@ MDistLOVO <- R6::R6Class(
 
       res <- res |>
         dplyr::mutate(
-          mad_normalized    = mad / sum(mad),
           relative_distance = mad / sum(mad)
         )
 
@@ -377,8 +376,6 @@ MDistLOVO <- R6::R6Class(
 
       if ("relative_distance" %in% names(r)) {
         top_cols <- c(top_cols, "relative_distance")
-      } else if ("mad_normalized" %in% names(r)) {
-        top_cols <- c(top_cols, "mad_normalized")
       }
 
       top_cols <- c(top_cols, "mad_importance")
@@ -443,9 +440,6 @@ MDistLOVO <- R6::R6Class(
       if ("relative_distance" %in% names(r)) {
         .print_metric_summary(r$relative_distance, "Relative distance")
         .print_top(r, "relative_distance", "Top by relative distance")
-      } else if ("mad_normalized" %in% names(r)) {
-        .print_metric_summary(r$mad_normalized, "Normalized MAD importance")
-        .print_top(r, "mad_normalized", "Top by normalized MAD")
       }
 
       if ("ari_pam" %in% names(r)) {
@@ -465,7 +459,7 @@ MDistLOVO <- R6::R6Class(
 
     autoplot = function(metric = c("relative_distance", "mad_importance",
                                    "mds_congruence", "ac_importance",
-                                   "cc_importance", "mad_normalized",
+                                   "cc_importance",
                                    "ari_pam", "ari_hclust", "ari_spectral",
                                    "pam_importance", "hclust_importance", "spectral_importance"),
                         reorder = FALSE,
@@ -479,7 +473,6 @@ MDistLOVO <- R6::R6Class(
         mds_congruence    = "MDS congruence",
         ac_importance     = "Alienation coefficient",
         cc_importance     = "Congruence coefficient",
-        mad_normalized    = "Normalized MAD importance",
         ari_pam           = "ARI vs full PAM partition",
         ari_hclust        = "ARI vs full HCLUST partition",
         ari_spectral        = "ARI vs full spectral partition",
@@ -737,7 +730,7 @@ MDistLOVO <- R6::R6Class(
 #' contribution is measured by the mean absolute difference between the full
 #' dissimilarity matrix and each leave-one-variable-out matrix
 #' (`mad_importance`). The normalized version is stored as
-#' `relative_distance`.
+#' `relative_distance`, obtained by dividing each MAD by the sum across variables.
 #'
 #' If `mds = TRUE`, the function also compares classical multidimensional
 #' scaling configurations computed from the full and leave-one-variable-out

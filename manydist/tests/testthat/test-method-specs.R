@@ -58,6 +58,154 @@ test_that("specification selection rejects invalid or silently ignored filters",
                "Component filters apply to custom rows")
 })
 
+test_that("explicit method lists preserve candidates, labels, and defaults", {
+  variants <- list(
+    Gower = list(preset = "gower"),
+    Default = list(),
+    Raw = list(method_cat = "matching", commensurable = FALSE),
+    Range = list(method_num = "range", method_cat = "matching"),
+    Duplicate = list(method_num = "range", method_cat = "matching")
+  )
+  specs <- all_dist_method_specs(methods = variants)
+  expect_identical(names(specs), c("preset", "method_cat", "method_num", "commensurable", "label"))
+  expect_identical(specs$label, names(variants))
+  expect_equal(nrow(specs), length(variants))
+  expect_true(all(is.na(specs[1, c("method_cat", "method_num", "commensurable")])))
+  expect_identical(specs$method_cat[-1], c("tvd", "matching", "matching", "matching"))
+  expect_identical(specs$method_num[-1], c("none", "std", "range", "range"))
+  expect_identical(specs$commensurable[-1], c(TRUE, FALSE, TRUE, TRUE))
+  nulls <- all_dist_method_specs(methods = list(Default = list(
+    preset = NULL, method_num = NULL, method_cat = NULL, commensurable = NULL
+  )))
+  expect_identical(nulls, specs[2, ])
+  expect_equal(nrow(all_dist_method_specs(methods = list())), 0L)
+  expect_identical(names(all_dist_method_specs(methods = list())), names(specs))
+})
+
+test_that("explicit method lists retain numerical-block settings", {
+  specs <- all_dist_method_specs(methods = list(
+    Preset = list(preset = "u_dep_bw"),
+    Block = list(method_num = "pc_scores", block_comm = TRUE),
+    Component = list(method_num = "pc_scores", block_comm = FALSE)
+  ))
+  expect_identical(specs$block_comm, c(FALSE, TRUE, FALSE))
+  expect_identical(specs$preset, c("u_dep_bw", "custom", "custom"))
+  expect_error(all_dist_method_specs(methods = list(Bad = list(block_comm = TRUE))),
+               "requires method_num")
+  expect_error(all_dist_method_specs(methods = list(Bad = list(
+    method_num = "pc_scores", block_comm = TRUE, commensurable = FALSE
+  ))), "requires method_num")
+})
+
+test_that("explicit method lists reject ambiguity and silently ignored arguments", {
+  expect_error(all_dist_method_specs(methods = "gower"), "specification lists")
+  expect_error(all_dist_method_specs(methods = setNames(list(list(), list()), c("A", "A"))), "unique names")
+  expect_error(all_dist_method_specs(methods = data.frame(a = 1)), "specification lists")
+  for (entry in list("gower", list("gower"), list(preset = "gower", preset = "hl"))) {
+    expect_error(all_dist_method_specs(methods = list(Bad = entry)), "named list")
+  }
+  for (entry in list(list(ncomp = 2), list(response = "species"), list(label = "A"))) {
+    expect_error(all_dist_method_specs(methods = list(Bad = entry)), "unsupported argument")
+  }
+  for (entry in list(list(preset = "all"), list(preset = NA_character_),
+                    list(method_num = c("std", "range")), list(method_cat = "unknown"),
+                    list(commensurable = NA), list(commensurable = 1),
+                    list(block_comm = c(TRUE, FALSE)))) {
+    expect_error(all_dist_method_specs(methods = list(Bad = entry)), "Invalid `methods` entry")
+  }
+  expect_error(all_dist_method_specs(methods = list(Gower = list(
+    preset = "gower", method_num = "none"
+  ))), "cannot be combined with component")
+  for (args in list(list(preset = "all"), list(method_num = "std"),
+                   list(method_cat = "tvd"), list(commensurable = TRUE))) {
+    expect_error(do.call(all_dist_method_specs, c(list(methods = list(A = list())), args)),
+                 "cannot be combined with grid")
+  }
+})
+
+test_that("explicit lists accept omitted and partial names", {
+  variants <- list(
+    `My distance` = list(method_cat = "matching", method_num = "none", commensurable = TRUE),
+    list(method_cat = "matching", method_num = "robust", commensurable = FALSE),
+    list(preset = "gower")
+  )
+  specs <- all_dist_method_specs(methods = variants)
+  expect_identical(specs$label, c("My distance", "custom_1", "gower"))
+  expect_identical(specs$preset, c("custom", "custom", "gower"))
+  expect_identical(specs$method_num, c("none", "robust", NA_character_))
+  expect_identical(specs$commensurable, c(TRUE, FALSE, NA))
+  unnamed <- all_dist_method_specs(methods = unname(variants))
+  expect_identical(unnamed$label, c("custom_1", "custom_2", "gower"))
+  expect_identical(unnamed[setdiff(names(unnamed), "label")], specs[setdiff(names(specs), "label")])
+  blank <- all_dist_method_specs(methods = setNames(list(list(), list(), list()),
+                                                   c(NA_character_, "", "  ")))
+  expect_identical(blank$label, c("custom_1", "custom_2", "custom_3"))
+  expect_identical(names(variants), c("My distance", "", ""))
+  expect_error(all_dist_method_specs(methods = list(list(method_cat = "unknown"))),
+               "Invalid `methods` entry #1", fixed = TRUE)
+})
+
+test_that("generated labels reserve all supplied names without changing them", {
+  variants <- list(list(), list(preset = "gower"), list(preset = "gower"),
+                   list(), list(), list())
+  names(variants) <- c("", "", "", "custom_1", "gower", "gower_2")
+  specs <- all_dist_method_specs(methods = variants)
+  expect_identical(specs$label, c("custom_2", "gower_3", "gower_4",
+                                 "custom_1", "gower", "gower_2"))
+  expect_false(anyDuplicated(specs$label) > 0)
+  repeated <- all_dist_method_specs(methods = list(list(preset = "gower"), list(preset = "gower")))
+  expect_identical(repeated$label, c("gower", "gower_2"))
+  expect_identical(specs, all_dist_method_specs(methods = variants))
+})
+
+test_that("mixed-list labels reach benchmark summaries and plots", {
+  train <- data.frame(z = c(0, 2, 8, 10), w = c(1, 5, 2, 7),
+                      a = factor(c("a", "a", "b", "b")),
+                      b = factor(c("x", "x", "y", "y")))
+  variants <- list(
+    `My distance` = list(method_cat = "matching", method_num = "none", commensurable = TRUE),
+    list(method_cat = "matching", method_num = "robust", commensurable = FALSE),
+    list(preset = "gower")
+  )
+  specs <- all_dist_method_specs(methods = variants)
+  benchmark <- benchmark_mdist(train, specs = specs)
+  expect_true(all(benchmark$ok))
+  expect_identical(attr(benchmark, "method_labels"), specs$label)
+  for (i in seq_along(variants)) {
+    direct <- do.call(mdist, c(list(x = train), variants[[i]]))
+    expect_equal(benchmark$result[[i]]$distance, direct$distance)
+  }
+  output <- capture.output(pairwise <- summary(benchmark, metric = "mad"))
+  for (label in specs$label) expect_true(any(grepl(label, output, fixed = TRUE)))
+  expect_setequal(c(pairwise$method_1, pairwise$method_2), specs$label)
+  plot <- ggplot2::autoplot(benchmark)
+  expect_identical(levels(plot$data$x_method), utils::tail(specs$label, -1L))
+  expect_identical(levels(plot$data$y_method), rev(utils::head(specs$label, -1L)))
+})
+
+test_that("explicit specifications reproduce direct mdist and benchmark labels", {
+  train <- data.frame(z = c(0, 2, 8, 10), w = c(1, 5, 2, 7),
+                      a = factor(c("a", "a", "b", "b")),
+                      b = factor(c("x", "x", "y", "y")))
+  variants <- list(
+    Gower = list(preset = "gower"),
+    Default = list(),
+    Raw = list(method_cat = "matching", commensurable = FALSE),
+    Range = list(method_cat = "matching", method_num = "range"),
+    Block = list(method_num = "pc_scores", block_comm = TRUE)
+  )
+  specs <- all_dist_method_specs(methods = variants)
+  benchmark <- benchmark_mdist(train, specs = specs)
+  expect_true(all(benchmark$ok))
+  expect_identical(attr(benchmark, "method_labels"), names(variants))
+  for (i in seq_along(variants)) {
+    direct <- do.call(mdist, c(list(x = train), variants[[i]]))
+    expect_equal(benchmark$result[[i]]$distance, direct$distance)
+  }
+  comparison <- compare_lovo_mdist(train, methods = variants[c(1, 3)])
+  expect_setequal(unique(comparison$results$method), specs$label[c(1, 3)])
+})
+
 test_that("affine representatives remain equivalent with fitted training means", {
   train <- data.frame(z = c(0, 2, 8, 10), w = c(1, 5, 2, 7))
   test <- data.frame(z = c(1, 100), w = c(3, -100))
